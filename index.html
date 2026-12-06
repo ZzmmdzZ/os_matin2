@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="winter-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal OS | سیستم‌عامل هوشمند مدیریت زندگی شخصی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root, [data-theme="winter-light"] {
+      --bg: #f8fafc;
+      --fg: #0f172a;
+      --card: rgba(255, 255, 255, 0.92);
+      --secondary: #eff6ff;
+      --muted: #64748b;
+      --border: #dbeafe;
+      --primary: #0284c7;
+      --primary-fg: #ffffff;
+      --accent: #0ea5e9;
+      --danger: #e11d48;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --snow: rgba(14, 165, 233, 0.28);
+    }
+    [data-theme="winter-dark"] {
+      --bg: #080f1e;
+      --fg: #f1f5f9;
+      --card: rgba(15, 23, 42, 0.88);
+      --secondary: rgba(30, 41, 59, 0.72);
+      --muted: #94a3b8;
+      --border: rgba(51, 65, 85, 0.75);
+      --primary: #38bdf8;
+      --primary-fg: #082f49;
+      --accent: #7dd3fc;
+      --danger: #fb7185;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --snow: rgba(224, 242, 254, 0.38);
+    }
+    [data-theme="yalda-night"] {
+      --bg: #130817;
+      --fg: #fef2f2;
+      --card: rgba(30, 14, 36, 0.9);
+      --secondary: rgba(54, 22, 56, 0.7);
+      --muted: #c4a7b8;
+      --border: rgba(120, 42, 74, 0.55);
+      --primary: #e11d48;
+      --primary-fg: #ffffff;
+      --accent: #f59e0b;
+      --danger: #fb7185;
+      --success: #10b981;
+      --warn: #fbbf24;
+      --snow: rgba(251, 191, 36, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .os-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      backdrop-filter: blur(8px);
+    }
+    .os-sub {
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+    .os-btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+    .os-btn-primary:hover { opacity: 0.92; }
+    .os-btn-ghost {
+      background: transparent;
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .os-btn-ghost:hover { background: var(--secondary); }
+    .os-input {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+      width: 100%;
+      outline: none;
+    }
+    .os-input:focus { border-color: var(--primary); }
+    .text-muted { color: var(--muted); }
+    .text-primary { color: var(--primary); }
+    .border-os { border-color: var(--border); }
+
+    @keyframes snowfall {
+      0% { transform: translateY(-10vh) translateX(0); opacity: 0; }
+      15% { opacity: 0.6; }
+      85% { opacity: 0.45; }
+      100% { transform: translateY(105vh) translateX(18px); opacity: 0; }
+    }
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 1;
+      background: var(--snow);
+      animation-name: snowfall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle Winter / Yalda Ambience -->
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-xs"></div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row relative z-10">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 border-l border-os sticky top-0 h-screen p-3" style="background: var(--card);">
+      <div class="flex items-center gap-2.5 px-2 py-3 border-b border-os mb-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center os-btn-primary shrink-0">
+          <i id="brand-icon" data-lucide="snowflake" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold leading-tight">Personal OS</div>
+          <div id="brand-subtitle" class="text-[11px] text-muted">نسخه زمستانی</div>
+        </div>
+      </div>
+
+      <nav id="desktop-nav" class="flex-1 space-y-1 overflow-y-auto"></nav>
+
+      <!-- Theme Switcher -->
+      <div class="pt-3 mt-3 border-t border-os space-y-2">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-lg" style="background: var(--secondary);">
+          <button type="button" data-set-theme="winter-light" class="theme-btn py-1.5 rounded-md text-[11px] transition">روشن</button>
+          <button type="button" data-set-theme="winter-dark" class="theme-btn py-1.5 rounded-md text-[11px] transition">زمستان</button>
+          <button type="button" data-set-theme="yalda-night" class="theme-btn py-1.5 rounded-md text-[11px] transition">شب یلدا</button>
+        </div>
+        <button type="button" id="snow-toggle-btn" class="w-full text-xs py-1.5 px-2.5 rounded-lg os-btn-ghost flex items-center justify-between">
+          <span>افکت برف / ستاره</span>
+          <span id="snow-status-label">روشن</span>
+        </button>
+        <div id="db-sync-pill" class="w-full text-[11px] py-1.5 px-2.5 rounded-lg os-sub flex items-center justify-between text-muted">
+          <span>دیتابیس</span>
+          <span id="db-sync-label">در حال اتصال...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden sticky top-0 z-20 flex items-center justify-between px-3 h-14 border-b border-os" style="background: var(--card);">
+      <div class="flex items-center gap-2">
+        <button type="button" id="mobile-menu-btn" class="p-2 rounded-lg os-btn-ghost" aria-label="منو">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <span class="font-bold text-sm">Personal OS</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="mobile-theme-cycle" class="px-2.5 py-1.5 rounded-lg text-xs os-btn-ghost">تم</button>
+        <button type="button" id="mobile-ai-btn" class="px-3 py-1.5 rounded-lg text-xs os-btn-primary flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> دستیار
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav-drawer" class="hidden lg:hidden fixed inset-0 top-14 z-30 p-4 space-y-1 overflow-y-auto" style="background: var(--bg);"></div>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="flex-1 p-4 md:p-6 max-w-[1380px] w-full mx-auto pb-20 lg:pb-8"></main>
+  </div>
+
+  <!-- Global Floating AI Assistant Button -->
+  <button type="button" id="open-ai-fab" class="hidden lg:flex fixed bottom-5 left-5 z-30 items-center gap-2 rounded-full os-btn-primary px-4 py-3 shadow-lg text-sm font-medium">
+    <i data-lucide="sparkles" class="w-4 h-4"></i>
+    <span>دستیار هوشمند</span>
+  </button>
+
+  <!-- Global AI Drawer -->
+  <div id="ai-drawer" class="hidden fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-[2px]">
+    <div class="w-full max-w-md h-full flex flex-col border-r border-os shadow-2xl" style="background: var(--bg);">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-os" style="background: var(--card);">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg os-btn-primary flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-sm font-semibold">دستیار اجرایی Personal OS</div>
+            <div id="ai-mode-badge" class="text-[11px] text-muted">موتور فارسی داخلی آماده</div>
+          </div>
+        </div>
+        <button type="button" id="close-ai-btn" class="p-1.5 rounded-lg os-btn-ghost" aria-label="بستن">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="ai-messages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <div class="px-3 pb-2 flex flex-wrap gap-1.5" id="ai-suggestions"></div>
+
+      <form id="ai-chat-form" class="p-3 border-t border-os flex items-center gap-2" style="background: var(--card);">
+        <input id="ai-chat-input" type="text" class="os-input" placeholder="مثلاً: فردا ساعت ۱۰ ریاضی بخونم..." autocomplete="off" />
+        <button type="submit" class="p-2 rounded-lg os-btn-primary shrink-0" aria-label="ارسال">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Course Resource Preview Modal (PDF / Image) -->
+  <div id="preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="os-card w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-os">
+        <div id="preview-modal-title" class="text-sm font-semibold truncate">پیش‌نمایش فایل</div>
+        <div class="flex items-center gap-2">
+          <a id="preview-download-link" href="#" download class="os-btn-primary px-3 py-1.5 rounded-lg text-xs">دانلود فایل</a>
+          <button type="button" id="close-preview-modal" class="p-1.5 rounded-lg os-btn-ghost" aria-label="بستن">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="preview-modal-body" class="flex-1 overflow-auto p-4 flex items-center justify-center min-h-[300px]" style="background:var(--bg);"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PERSIAN SOLAR HIJRI (JALALI) CALENDAR ENGINE + TEHRAN TIMEZONE
+    // =========================================================================
+    const JALALI_MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+    const PERSIAN_WEEKDAYS = ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
+    const IRAN_WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5]; // Saturday first
+    const J_BREAKS = [-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+
+    function toFa(v) {
+      return String(v).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+    }
+    function toEn(v) {
+      return String(v).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+    }
+    function divInt(a, b) { return ~~(a / b); }
+    function modInt(a, b) { return a - ~~(a / b) * b; }
+
+    function jalCal(jy) {
+      let gy = jy + 621, leapJ = -14, jp = J_BREAKS[0], jm = 0, jump = 0;
+      for (let i = 1; i < J_BREAKS.length; i++) {
+        jm = J_BREAKS[i]; jump = jm - jp;
+        if (jy < jm) break;
+        leapJ += divInt(jump, 33) * 8 + divInt(modInt(jump, 33), 4);
+        jp = jm;
+      }
+      let n = jy - jp;
+      leapJ += divInt(n, 33) * 8 + divInt(modInt(n, 33) + 3, 4);
+      if (modInt(jump, 33) === 4 && jump - n === 4) leapJ += 1;
+      const leapG = divInt(gy, 4) - divInt((divInt(gy, 100) + 1) * 3, 4) - 150;
+      const march = 20 + leapJ - leapG;
+      if (jump - n < 6) n = n - jump + divInt(jump + 4, 33) * 33;
+      let leap = modInt(modInt(n + 1, 33) - 1, 4);
+      if (leap === -1) leap = 4;
+      return { leap, gy, march };
+    }
+    function g2d(gy, gm, gd) {
+      let d = divInt((gy + divInt(gm - 8, 6) + 100100) * 1461, 4) + divInt(153 * modInt(gm + 9, 12) + 2, 5) + gd - 34840408;
+      return d - divInt(divInt(gy + 100100 + divInt(gm - 8, 6), 100) * 3, 4) + 752;
+    }
+    function d2g(jdn) {
+      let j = 4 * jdn + 139361631;
+      j += divInt(divInt(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+      const i = divInt(modInt(j, 1461), 4) * 5 + 308;
+      const gd = divInt(modInt(i, 153), 5) + 1;
+      const gm = modInt(divInt(i, 153), 12) + 1;
+      const gy = divInt(j, 1461) - 100100 + divInt(8 - gm, 6);
+      return { gy, gm, gd };
+    }
+    function d2j(jdn) {
+      const gy = d2g(jdn).gy;
+      let jy = gy - 621;
+      const r = jalCal(jy);
+      const jdn1f = g2d(gy, 3, r.march);
+      let k = jdn - jdn1f, jm, jd;
+      if (k >= 0) {
+        if (k <= 185) { jm = 1 + divInt(k, 31); jd = modInt(k, 31) + 1; return { jy, jm, jd }; }
+        k -= 186;
+      } else {
+        jy -= 1; k += 179; if (r.leap === 1) k += 1;
+      }
+      jm = 7 + divInt(k, 30); jd = modInt(k, 30) + 1;
+      return { jy, jm, jd };
+    }
+    function j2d(jy, jm, jd) {
+      const r = jalCal(jy);
+      return g2d(r.gy, 3, r.march) + (jm - 1) * 31 - divInt(jm, 7) * (jm - 7) + jd - 1;
+    }
+    function isoToJalali(iso) {
+      const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+      return d2j(g2d(y, m, d));
+    }
+    function jalaliToIso(jy, jm, jd) {
+      const { gy, gm, gd } = d2g(j2d(jy, jm, jd));
+      return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
+    }
+    function getWeekday(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    }
+    function addDays(iso, days) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    }
+    function fmtJalaliFull(iso) {
+      const { jy, jm, jd } = isoToJalali(iso);
+      return `${PERSIAN_WEEKDAYS[getWeekday(iso)]}، ${toFa(jd)} ${JALALI_MONTHS[jm - 1]} ${toFa(jy)}`;
+    }
+    function fmtJalaliShort(iso) {
+      const { jm, jd } = isoToJalali(iso);
+      return `${toFa(jd)} ${JALALI_MONTHS[jm - 1]}`;
+    }
+    function getTehranNow() {
+      const now = new Date();
+      try {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", hour12: false
+        }).formatToParts(now);
+        const g = t => parts.find(p => p.type === t)?.value || "00";
+        const isoDate = `${g("year")}-${g("month")}-${g("day")}`;
+        const time = `${g("hour")}:${g("minute")}`;
+        return { isoDate, time, weekday: getWeekday(isoDate), jalali: isoToJalali(isoDate) };
+      } catch {
+        const isoDate = now.toISOString().slice(0, 10);
+        return { isoDate, time: "12:00", weekday: getWeekday(isoDate), jalali: isoToJalali(isoDate) };
+      }
+    }
+    function getIranWeek(iso) {
+      const wd = getWeekday(iso);
+      const sat = addDays(iso, -((wd + 1) % 7));
+      return Array.from({ length: 7 }, (_, i) => addDays(sat, i));
+    }
+    function toMin(t) {
+      const [h, m] = String(t).split(":").map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+    function fromMin(m) {
+      return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    }
+
+    // =========================================================================
+    // 2. OFFICIAL IRANIAN HOLIDAYS & OCCASIONS DATASET
+    // =========================================================================
+    const PUBLIC_OCCASIONS = [
+      { id: "ir-nowruz-1", title: "عید نوروز (روز اول)", cal: "jalali", m: 1, d: 1, cat: "official_iran", holiday: true, desc: "آغاز سال نو هجری شمسی" },
+      { id: "ir-nowruz-2", title: "تعطیلات نوروز (۲ تا ۴ فروردین)", cal: "jalali", m: 1, d: 2, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "ir-12-far", title: "روز جمهوری اسلامی ایران", cal: "jalali", m: 1, d: 12, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "ir-13-far", title: "روز طبیعت (سیزده‌بدر)", cal: "jalali", m: 1, d: 13, cat: "official_iran", holiday: true, desc: "جشن روز طبیعت" },
+      { id: "ir-14-kho", title: "رحلت امام خمینی (ره)", cal: "jalali", m: 3, d: 14, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "ir-15-kho", title: "قیام ۱۵ خرداد", cal: "jalali", m: 3, d: 15, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "ir-22-bah", title: "پیروزی انقلاب اسلامی", cal: "jalali", m: 11, d: 22, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "ir-29-esf", title: "ملی شدن صنعت نفت", cal: "jalali", m: 12, d: 29, cat: "official_iran", holiday: true, desc: "تعطیل رسمی" },
+      { id: "cul-yalda", title: "شب یلدا (شب چله)", cal: "jalali", m: 9, d: 30, cat: "cultural_iran", holiday: false, desc: "بلندترین شب سال و آغاز زمستان" },
+      { id: "cul-sadeh", title: "جشن سده", cal: "jalali", m: 11, d: 10, cat: "cultural_iran", holiday: false, desc: "جشن باستانی زمستان و آتش" },
+      { id: "cul-sepandar", title: "سپندارمذگان", cal: "jalali", m: 11, d: 29, cat: "cultural_iran", holiday: false, desc: "جشن مهر و زمین" },
+      { id: "cul-student", title: "روز دانشجو", cal: "jalali", m: 9, d: 16, cat: "cultural_iran", holiday: false, desc: "مناسبت دانشگاهی" },
+      { id: "cul-mehregan", title: "جشن مهرگان", cal: "jalali", m: 7, d: 16, cat: "cultural_iran", holiday: false, desc: "جشن باستانی پاییز" },
+      { id: "int-prog", title: "روز جهانی برنامه‌نویسان", cal: "gregorian", m: 9, d: 13, cat: "international", holiday: false, desc: "مناسبت بین‌المللی" },
+      { id: "int-ny", title: "آغاز سال نوی میلادی", cal: "gregorian", m: 1, d: 1, cat: "international", holiday: false, desc: "New Year's Day" }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT (LOCALSTORAGE + OPTIONAL SUPABASE / GEMINI CONFIG)
+    // =========================================================================
+    const STORAGE_KEY = "personal_os_v1_state";
+    const todayIso = getTehranNow().isoDate;
+    const tomorrowIso = addDays(todayIso, 1);
+
+    function defaultState() {
+      return {
+        theme: "yalda-night",
+        snowfall: true,
+        activePage: "dashboard",
+        calendarView: "weekly",
+        calendarAnchor: todayIso,
+        selectedCourseKey: null,
+        courseData: {
+          "مطالعه ریاضی": {
+            exams: [
+              { id: "ex-1", title: "آزمون میان‌ترم انتگرال و حد", date_iso: addDays(todayIso, 9), time: "09:00", notes: "فصل‌های ۱ تا ۳ کتاب و جزوه" }
+            ],
+            resources: []
+          },
+          "فیزیک": {
+            exams: [
+              { id: "ex-2", title: "کوییز مکانیک و دینامیک", date_iso: addDays(todayIso, 5), time: "10:30", notes: "مرور مسائل آخر فصل ۲" }
+            ],
+            resources: []
+          }
+        },
+        taskFilter: "active",
+        holidayCats: ["official_iran", "cultural_iran", "international"],
+        recurring: [
+          { id: "rec-math", title: "مطالعه ریاضی", weekday: 6, start_time: "08:00", end_time: "10:00", category: "study", location: "خانه", color: "#38bdf8", effective_from: "2025-01-01", effective_until: null, is_active: true },
+          { id: "rec-uni", title: "کلاس دانشگاه", weekday: 6, start_time: "10:30", end_time: "12:30", category: "university", location: "دانشگاه", color: "#818cf8", effective_from: "2025-01-01", effective_until: null, is_active: true },
+          { id: "rec-phys", title: "فیزیک", weekday: 0, start_time: "09:00", end_time: "11:00", category: "study", location: "کتابخانه", color: "#38bdf8", effective_from: "2025-01-01", effective_until: null, is_active: true },
+          { id: "rec-startup", title: "کار روی پروژه استارتاپ", weekday: 1, start_time: "14:00", end_time: "16:30", category: "startup", location: "دفتر کار", color: "#e11d48", effective_from: "2025-01-01", effective_until: null, is_active: true }
+        ],
+        overrides: [],
+        events: [
+          { id: "ev-1", title: "جلسه هماهنگی تیم", event_date: tomorrowIso, start_time: "16:00", end_time: "17:00", location: "آنلاین", category: "meeting", color: "#a855f7", is_outdoor: false }
+        ],
+        projects: [
+          { id: "proj-1", name: "پروژه استارتاپ", status: "active", color: "#e11d48" },
+          { id: "proj-2", name: "دانشگاه و المپیاد", status: "active", color: "#38bdf8" }
+        ],
+        tasks: [
+          { id: "t-1", title: "حل ۱۰ مسئله CSES", priority: "high", status: "pending", due_date: tomorrowIso, project_id: "proj-2", estimated_duration_min: 90 },
+          { id: "t-2", title: "طراحی صفحه فرود استارتاپ", priority: "urgent", status: "in_progress", due_date: todayIso, project_id: "proj-1", estimated_duration_min: 120 },
+          { id: "t-3", title: "مرور جزوه ریاضی فصل ۳", priority: "medium", status: "completed", due_date: todayIso, project_id: "proj-2", estimated_duration_min: 45 }
+        ],
+        importantDates: [
+          { id: "imp-1", title: "شب یلدا با خانواده", calendar_type: "jalali", month: 9, day: 30, recurrence: "yearly", category: "custom", reminder_days_before: [3, 0] },
+          { id: "imp-2", title: "تولد دوست صمیمی", calendar_type: "jalali", month: 9, day: 25, recurrence: "yearly", category: "birthday", reminder_days_before: [3, 0] }
+        ],
+        memories: [
+          { id: "mem-1", key: "ساعات طلایی مطالعه", value: "صبح‌ها ۸ تا ۱۲ و عصرها ۱۷ تا ۲۱" },
+          { id: "mem-2", key: "مدت پیش‌فرض هر کار", value: "۶۰ دقیقه" }
+        ],
+        activityLogs: [],
+        chatMessages: [
+          { role: "assistant", content: "سلام! آماده مدیریت برنامه هفتگی، رویدادها، وظایف و تاریخ‌های مهم شما هستم. مثلاً بگویید «فردا ساعت ۱۰ ریاضی بخونم» یا «کلاس ریاضی این هفته رو کنسل کن»." }
+        ],
+        integrations: {
+          supabaseUrl: "https://gzlzalvhdgwykngjwxpg.supabase.co",
+          supabaseAnonKey: "sb_publishable_rdxcQHo0Jhqomp8ibdhTlg_cLMQnCna",
+          syncRowId: "",
+          aiProvider: "gemini",
+          geminiApiKey: "",
+          geminiModel: "gemini-2.5-flash",
+          openaiBaseUrl: "https://api.avalai.ir/v1",
+          openaiApiKey: "",
+          openaiModel: "gpt-4o-mini"
+        }
+      };
+    }
+
+    function escHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function loadState() {
+      const def = defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const pInt = parsed.integrations || {};
+          return {
+            ...def,
+            ...parsed,
+            integrations: {
+              supabaseUrl: pInt.supabaseUrl !== undefined ? pInt.supabaseUrl : def.integrations.supabaseUrl,
+              supabaseAnonKey: pInt.supabaseAnonKey !== undefined ? pInt.supabaseAnonKey : def.integrations.supabaseAnonKey,
+              syncRowId: pInt.syncRowId || "",
+              aiProvider: pInt.aiProvider || def.integrations.aiProvider,
+              geminiApiKey: pInt.geminiApiKey || "",
+              geminiModel: pInt.geminiModel || def.integrations.geminiModel,
+              openaiBaseUrl: pInt.openaiBaseUrl || def.integrations.openaiBaseUrl,
+              openaiApiKey: pInt.openaiApiKey || "",
+              openaiModel: pInt.openaiModel || def.integrations.openaiModel
+            }
+          };
+        }
+      } catch {}
+      return def;
+    }
+
+    let state = loadState();
+    let weatherData = null;
+    let weatherError = null;
+    let dbSyncStatus = "در حال اتصال...";
+    let dbFullLastError = "";
+    let dbSyncTimer = null;
+    let initialPullDone = false;
+    let isAiThinking = false;
+
+    const SUPABASE_SETUP_SQL = `CREATE TABLE IF NOT EXISTS public.personal_os_data (
+  id text PRIMARY KEY,
+  data jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.personal_os_data ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow public read/write personal_os_data" ON public.personal_os_data;
+CREATE POLICY "Allow public read/write personal_os_data"
+  ON public.personal_os_data
+  FOR ALL
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (true);`;
+
+    function getActiveSyncRowId() {
+      const custom = (state.integrations.syncRowId || "").trim();
+      if (custom) return custom;
+      try {
+        const tgUserId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+        if (tgUserId) return `tg_${tgUserId}`;
+      } catch {}
+      return "main";
+    }
+
+    function getSupabaseEndpoint() {
+      let base = (state.integrations.supabaseUrl || "").trim();
+      if (!base) return "";
+      if (!/^https?:\/\//i.test(base)) base = "https://" + base;
+      base = base
+        .replace(/\/+$/, "")
+        .replace(/\/rest\/v1\/personal_os_data$/i, "")
+        .replace(/\/rest\/v1$/i, "");
+      return `${base}/rest/v1/personal_os_data`;
+    }
+
+    function getSupabaseHeaders(extra = {}) {
+      const key = (state.integrations.supabaseAnonKey || "").trim();
+      const headers = { "apikey": key, ...extra };
+      // Send Authorization only for legacy JWT anon keys (eyJ...). New sb_publishable_ keys must only use apikey.
+      if (key.startsWith("eyJ")) headers["Authorization"] = `Bearer ${key}`;
+      return headers;
+    }
+
+    function diagnoseSupabaseError(status, errTxt, errObj) {
+      const raw = String(errTxt || errObj?.message || "");
+      if (errObj?.name === "AbortError") {
+        return "اتصال به Supabase بیش از حد طول کشید (Timeout). اتصال اینترنت یا VPN را بررسی کنید.";
+      }
+      if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+        return "خطای شبکه در اتصال به Supabase (آدرس پروژه یا اتصال اینترنت/فیلترشکن را بررسی کنید).";
+      }
+      if (status === 404 || /PGRST205|42P01|does not exist|Could not find the table/i.test(raw)) {
+        return `جدول personal_os_data در Supabase وجود ندارد (HTTP ${status || 404}). کد SQL زیر را در SQL Editor اجرا کنید.`;
+      }
+      if (status === 401 || status === 403 || /42501|row-level security|Invalid API key|JWSError/i.test(raw)) {
+        return `عدم دسترسی یا خطای کلید/RLS در Supabase (HTTP ${status || 401}): ${raw.slice(0, 140)}`;
+      }
+      return `خطای Supabase (HTTP ${status || "?"}): ${raw.slice(0, 180)}`;
+    }
+
+    function updateDbBadge(label) {
+      dbSyncStatus = label;
+      const el = document.getElementById("db-sync-label");
+      if (el) el.textContent = label;
+    }
+
+    async function pullFromSupabase(silent = true) {
+      const endpoint = getSupabaseEndpoint();
+      const key = (state.integrations.supabaseAnonKey || "").trim();
+      if (!endpoint || !key) {
+        initialPullDone = true;
+        dbFullLastError = "";
+        updateDbBadge("آفلاین (محلی)");
+        if (!silent) toast("آدرس یا کلید Supabase وارد نشده است.", "error");
+        return false;
+      }
+      if (key.startsWith("sb_secret_")) {
+        dbFullLastError = "کلید secret نباید در مرورگر استفاده شود؛ از کلید Anon یا Publishable استفاده کنید.";
+        updateDbBadge("کلید نامعتبر");
+        if (!silent) toast(dbFullLastError, "error");
+        return false;
+      }
+      const rowId = getActiveSyncRowId();
+      updateDbBadge("در حال همگام‌سازی...");
+      try {
+        const res = await fetchWithTimeout(
+          `${endpoint}?id=eq.${encodeURIComponent(rowId)}&select=data,updated_at`,
+          { headers: getSupabaseHeaders({ "Accept": "application/json" }) },
+          15000
+        );
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => "");
+          throw { status: res.status, text: errTxt };
+        }
+        const rows = await res.json();
+        dbFullLastError = "";
+        initialPullDone = true;
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].data && typeof rows[0].data === "object") {
+          const remote = rows[0].data;
+          const keepInt = state.integrations;
+          const def = defaultState();
+          state = {
+            ...def,
+            ...state,
+            ...remote,
+            courseData: remote.courseData || state.courseData || def.courseData,
+            holidayCats: Array.isArray(remote.holidayCats) ? remote.holidayCats : state.holidayCats,
+            integrations: keepInt
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+          updateDbBadge("متصل به Supabase ✓");
+          if (!silent) toast(`اطلاعات ردیف «${rowId}» از Supabase دریافت شد.`, "success");
+          render();
+          return true;
+        } else {
+          // Initialize remote row with current state
+          return await pushToSupabase(silent);
+        }
+      } catch (e) {
+        initialPullDone = true;
+        dbFullLastError = diagnoseSupabaseError(e?.status, e?.text, e);
+        updateDbBadge("خطا در اتصال DB");
+        if (!silent) toast(dbFullLastError, "error");
+        if (state.activePage === "settings") render();
+        return false;
+      }
+    }
+
+    async function pushToSupabase(silent = true) {
+      const endpoint = getSupabaseEndpoint();
+      const key = (state.integrations.supabaseAnonKey || "").trim();
+      if (!endpoint || !key) {
+        if (!silent) toast("آدرس یا کلید Supabase وارد نشده است.", "error");
+        return false;
+      }
+      if (key.startsWith("sb_secret_")) {
+        dbFullLastError = "کلید secret نباید در مرورگر استفاده شود؛ از کلید Anon یا Publishable استفاده کنید.";
+        updateDbBadge("کلید نامعتبر");
+        if (!silent) toast(dbFullLastError, "error");
+        return false;
+      }
+      const rowId = getActiveSyncRowId();
+      updateDbBadge("در حال ذخیره...");
+      const payload = { ...state };
+      delete payload.integrations; // Never store API keys inside DB JSON
+
+      const sendBody = async (includeUpdatedAt) => {
+        const bodyObj = includeUpdatedAt
+          ? { id: rowId, data: payload, updated_at: new Date().toISOString() }
+          : { id: rowId, data: payload };
+        return await fetchWithTimeout(
+          `${endpoint}?on_conflict=id`,
+          {
+            method: "POST",
+            headers: getSupabaseHeaders({
+              "Content-Type": "application/json",
+              "Prefer": "resolution=merge-duplicates,return=minimal"
+            }),
+            body: JSON.stringify(bodyObj)
+          },
+          15000
+        );
+      };
+
+      try {
+        let res = await sendBody(true);
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => "");
+          // Retry without updated_at if user's table only has (id, data)
+          if (res.status === 400 && /updated_at|PGRST204/i.test(errTxt)) {
+            res = await sendBody(false);
+            if (!res.ok) {
+              const errTxt2 = await res.text().catch(() => "");
+              throw { status: res.status, text: errTxt2 };
+            }
+          } else {
+            throw { status: res.status, text: errTxt };
+          }
+        }
+        dbFullLastError = "";
+        updateDbBadge("متصل به Supabase ✓");
+        if (!silent) toast(`اطلاعات در Supabase (ردیف «${rowId}») ذخیره شد.`, "success");
+        if (state.activePage === "settings") render();
+        return true;
+      } catch (e) {
+        dbFullLastError = diagnoseSupabaseError(e?.status, e?.text, e);
+        updateDbBadge("خطا در ذخیره DB");
+        if (!silent) toast(dbFullLastError, "error");
+        if (state.activePage === "settings") render();
+        return false;
+      }
+    }
+
+    function saveState(skipCloudSync = false) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (skipCloudSync || !initialPullDone) return;
+      clearTimeout(dbSyncTimer);
+      dbSyncTimer = setTimeout(() => { pushToSupabase(true); }, 700);
+    }
+
+    // Persistent File Storage (IndexedDB with in-memory fallback) for PDFs & Note Photos
+    const memoryFileStore = new Map();
+    const IDB_NAME = "PersonalOSFilesDB";
+    const IDB_STORE = "files";
+
+    function openFileDb() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+              req.result.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (e) { reject(e); }
+      });
+    }
+
+    async function saveFileBlob(fileId, blob) {
+      memoryFileStore.set(fileId, blob);
+      try {
+        const db = await openFileDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(blob, fileId);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }
+
+    async function loadFileBlob(fileId) {
+      if (memoryFileStore.has(fileId)) return memoryFileStore.get(fileId);
+      try {
+        const db = await openFileDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(fileId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function deleteFileBlob(fileId) {
+      memoryFileStore.delete(fileId);
+      try {
+        const db = await openFileDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).delete(fileId);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }
+
+    function getCourseListFromSchedule() {
+      const map = new Map();
+      for (const r of state.recurring) {
+        if (!r.is_active) continue;
+        const key = r.title.trim();
+        if (!map.has(key)) {
+          map.set(key, { key, color: r.color || "#38bdf8", location: r.location || "", sessions: [] });
+        }
+        map.get(key).sessions.push({ weekday: r.weekday, start_time: r.start_time, end_time: r.end_time });
+      }
+      return Array.from(map.values());
+    }
+
+    function ensureCourseBucket(courseKey) {
+      if (!state.courseData) state.courseData = {};
+      if (!state.courseData[courseKey]) {
+        state.courseData[courseKey] = { exams: [], resources: [] };
+      }
+      return state.courseData[courseKey];
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return "۰ KB";
+      if (bytes < 1024 * 1024) return `${toFa(Math.max(1, Math.round(bytes / 1024)))} KB`;
+      return `${toFa((bytes / (1024 * 1024)).toFixed(1))} MB`;
+    }
+
+    function toast(msg, type = "info") {
+      const box = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      el.className = "os-card px-3.5 py-2.5 text-xs shadow-lg flex items-center gap-2";
+      el.style.borderRight = `3px solid ${type === "error" ? "var(--danger)" : type === "success" ? "var(--success)" : "var(--primary)"}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // =========================================================================
+    // 4. SCHEDULE ENGINE (RECURRING + OVERRIDES + CONFLICT DETECTION + FREE SLOTS)
+    // =========================================================================
+    function expandRange(startIso, endIso, includeCancelled = true) {
+      const out = [];
+      const ovMap = new Map();
+      for (const ov of state.overrides) ovMap.set(`${ov.recurring_schedule_id}__${ov.original_date}`, ov);
+      const usedOv = new Set();
+
+      let cur = startIso, guard = 0;
+      while (cur <= endIso && guard < 60) {
+        const wd = getWeekday(cur);
+        for (const r of state.recurring) {
+          if (!r.is_active || r.weekday !== wd) continue;
+          if (cur < r.effective_from) continue;
+          if (r.effective_until && cur > r.effective_until) continue;
+          const sid = `${r.id}__${cur}`;
+          const ov = ovMap.get(sid);
+          if (ov) {
+            usedOv.add(ov.id);
+            if (ov.override_type === "cancelled") {
+              if (includeCancelled) {
+                out.push({ occurrence_id: sid, source_type: "override_cancelled", parent_id: r.id, original_date: cur, date: cur, start_time: r.start_time, end_time: r.end_time, title: `${r.title} (لغو موقت)`, location: r.location, color: "#64748b", is_cancelled: true });
+              }
+            } else {
+              const effDate = ov.new_date || cur;
+              if (effDate >= startIso && effDate <= endIso) {
+                out.push({ occurrence_id: sid, source_type: "override_moved", parent_id: r.id, original_date: cur, date: effDate, start_time: ov.new_start_time || r.start_time, end_time: ov.new_end_time || r.end_time, title: ov.new_title || r.title, location: r.location, color: "#f59e0b", is_cancelled: false });
+              }
+            }
+          } else {
+            out.push({ occurrence_id: sid, source_type: "recurring", parent_id: r.id, original_date: cur, date: cur, start_time: r.start_time, end_time: r.end_time, title: r.title, location: r.location, color: r.color || "#38bdf8", is_cancelled: false });
+          }
+        }
+        cur = addDays(cur, 1);
+        guard++;
+      }
+
+      for (const ev of state.events) {
+        if (ev.event_date >= startIso && ev.event_date <= endIso) {
+          out.push({ occurrence_id: ev.id, source_type: "one_time", parent_id: ev.id, original_date: ev.event_date, date: ev.event_date, start_time: ev.start_time, end_time: ev.end_time, title: ev.title, location: ev.location, color: ev.color || "#a855f7", is_cancelled: false, is_outdoor: ev.is_outdoor });
+        }
+      }
+
+      return out.sort((a, b) => a.date !== b.date ? a.date.localeCompare(b.date) : toMin(a.start_time) - toMin(b.start_time));
+    }
+
+    function findFreeSlots(dateIso, durationMin = 60) {
+      const occ = expandRange(dateIso, dateIso, false);
+      const winStart = 8 * 60, winEnd = 22 * 60;
+      const busy = occ.map(o => ({ s: Math.max(winStart, toMin(o.start_time)), e: Math.min(winEnd, toMin(o.end_time)) }))
+        .filter(b => b.e > b.s).sort((a, b) => a.s - b.s);
+      const merged = [];
+      for (const b of busy) {
+        if (!merged.length || b.s > merged[merged.length - 1].e) merged.push({ ...b });
+        else merged[merged.length - 1].e = Math.max(merged[merged.length - 1].e, b.e);
+      }
+      const free = [];
+      let c = winStart;
+      for (const b of merged) {
+        if (b.s - c >= durationMin) free.push({ start: fromMin(c), end: fromMin(b.s) });
+        c = Math.max(c, b.e);
+      }
+      if (winEnd - c >= durationMin) free.push({ start: fromMin(c), end: fromMin(winEnd) });
+      return free;
+    }
+
+    function detectConflict(dateIso, startTime, endTime) {
+      const occ = expandRange(dateIso, dateIso, false);
+      const rs = toMin(startTime), re = toMin(endTime);
+      return occ.filter(o => rs < toMin(o.end_time) && re > toMin(o.start_time));
+    }
+
+    // =========================================================================
+    // 5. OPEN-METEO LIVE TEHRAN WEATHER (CORS-ENABLED PUBLIC API)
+    // =========================================================================
+    const WMO_FA = {
+      0: "آسمان صاف", 1: "عمدتاً صاف", 2: "نیمه‌ابری", 3: "ابری", 45: "مه‌آلود",
+      51: "نم‌نم باران", 61: "باران سبک", 63: "باران متوسط", 65: "باران شدید",
+      71: "برف سبک", 73: "برف متوسط", 75: "برف سنگین", 80: "رگبار باران", 95: "رعدوبرق"
+    };
+    async function fetchTehranWeather() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=35.6892&longitude=51.3890&timezone=Asia%2FTehran&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&forecast_days=7";
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("خطا در دریافت آب‌وهوا");
+        const d = await res.json();
+        const tmr = d.daily?.time?.[1] || tomorrowIso;
+        const period = (h1, h2) => {
+          const idxs = [];
+          (d.hourly?.time || []).forEach((t, i) => {
+            if (t.startsWith(tmr)) {
+              const hr = Number(t.slice(11, 13));
+              if (hr >= h1 && hr < h2) idxs.push(i);
+            }
+          });
+          if (!idxs.length) return { temp: null, prob: null, cond: "نامشخص" };
+          const avgT = Math.round(idxs.reduce((s, i) => s + (d.hourly.temperature_2m[i] || 0), 0) / idxs.length);
+          const maxP = Math.max(...idxs.map(i => d.hourly.precipitation_probability[i] ?? 0));
+          const code = d.hourly.weather_code[idxs[Math.floor(idxs.length / 2)]];
+          return { temp: avgT, prob: maxP, cond: WMO_FA[code] || "متغیر" };
+        };
+        weatherData = {
+          updatedAt: new Date().toLocaleTimeString("fa-IR"),
+          current: {
+            temp: d.current?.temperature_2m ?? null,
+            feels: d.current?.apparent_temperature ?? null,
+            humidity: d.current?.relative_humidity_2m ?? null,
+            wind: d.current?.wind_speed_10m ?? null,
+            cond: WMO_FA[d.current?.weather_code] || "متغیر"
+          },
+          tomorrow: {
+            date: tmr,
+            min: d.daily?.temperature_2m_min?.[1] ?? null,
+            max: d.daily?.temperature_2m_max?.[1] ?? null,
+            prob: d.daily?.precipitation_probability_max?.[1] ?? null,
+            sum: d.daily?.precipitation_sum?.[1] ?? null,
+            cond: WMO_FA[d.daily?.weather_code?.[1]] || "متغیر",
+            morning: period(6, 12), afternoon: period(12, 18), evening: period(18, 21), night: period(21, 24)
+          },
+          daily: (d.daily?.time || []).map((dt, i) => ({
+            date: dt,
+            min: d.daily.temperature_2m_min[i],
+            max: d.daily.temperature_2m_max[i],
+            prob: d.daily.precipitation_probability_max[i],
+            cond: WMO_FA[d.daily.weather_code[i]] || "متغیر"
+          }))
+        };
+        weatherError = null;
+      } catch (e) {
+        weatherError = "دریافت زنده آب‌وهوا ممکن نشد (اتصال اینترنت را بررسی کنید).";
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 6. ACTIVITY LOGGING & SAFE UNDO
+    // =========================================================================
+    function recordActivity(userRequest, actionType, collection, recordId, prevState, newState) {
+      state.activityLogs.unshift({
+        id: "log-" + Date.now() + "-" + Math.floor(Math.random() * 999),
+        user_request: userRequest,
+        action_type: actionType,
+        collection,
+        record_id: recordId,
+        previous_state: prevState ? JSON.parse(JSON.stringify(prevState)) : null,
+        new_state: newState ? JSON.parse(JSON.stringify(newState)) : null,
+        status: "executed",
+        created_at: new Date().toLocaleString("fa-IR")
+      });
+      if (state.activityLogs.length > 50) state.activityLogs.pop();
+    }
+
+    function undoActivity(logId) {
+      const log = state.activityLogs.find(l => l.id === logId);
+      if (!log || log.status === "undone") return;
+      const list = state[log.collection];
+      if (!Array.isArray(list)) return;
+
+      const idx = list.findIndex(item => item.id === log.record_id);
+      // Staleness check: confirm record matches new_state before reverting
+      if (log.new_state && idx !== -1 && JSON.stringify(list[idx]) !== JSON.stringify(log.new_state)) {
+        toast("این رکورد پس از عملیات هوش مصنوعی تغییر کرده است؛ بازگردانی متوقف شد.", "error");
+        return;
+      }
+
+      if (log.previous_state === null) {
+        if (idx !== -1) list.splice(idx, 1);
+      } else {
+        if (idx !== -1) list[idx] = JSON.parse(JSON.stringify(log.previous_state));
+        else list.push(JSON.parse(JSON.stringify(log.previous_state)));
+      }
+      log.status = "undone";
+      saveState();
+      toast("عملیات با موفقیت و به‌صورت امن بازگردانی شد.", "success");
+      render();
+    }
+
+    // =========================================================================
+    // 7. PERSIAN NATURAL-LANGUAGE AI ASSISTANT (GEMINI 2.5 PRO/FLASH + SMART LOCAL ENGINE)
+    // =========================================================================
+    let aiLastStatus = "";
+    let workingGeminiRoute = null;
+
+    function cleanPersianTitle(str) {
+      return str
+        .replace(/^(آقا|اقا|سلام|لطفا|لطفاً|ببین|داداش|عزیزم)\s+/g, "")
+        .replace(/(تاریخ|روز)\s*\d{1,2}\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)\s*(رو|را)?/g, "")
+        .replace(/هر\s*(شنبه|یکشنبه|یک‌شنبه|دوشنبه|سه‌شنبه|سه شنبه|چهارشنبه|پنجشنبه|پنج‌شنبه|جمعه)/g, "")
+        .replace(/(شنبه|یکشنبه|یک‌شنبه|دوشنبه|سه‌شنبه|سه شنبه|چهارشنبه|پنجشنبه|پنج‌شنبه|جمعه)\s*(ها)?/g, "")
+        .replace(/(از\s*)?ساعت\s*\d{1,2}(:\d{2})?(\s*(تا|الی|-)\s*\d{1,2}(:\d{2})?)?/g, "")
+        .replace(/(در|تو|توی|به)\s*(برنامه\s*هفتگی|تقویم|کارها|وظایف|تاریخ‌های مهم|مناسبت‌ها)/g, "")
+        .replace(/(بنویس|ثبت کن|اضافه کن|بزار|بذار|قرار بده|بیار|بکن|کن|یادآوری کن|یادم بنداز|یادم بیار|فردا|امروز|هر سال|سه روز قبل|یک روز قبل)/g, "")
+        .replace(/\b(رو|را|اینو|این|واسه|برای|به عنوان|بعنوان)\b/g, "")
+        .replace(/[،,.:؛!؟]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function detectPersianWeekday(text) {
+      if (/یکشنبه|یک‌شنبه|یک شنبه/.test(text)) return 0;
+      if (/دوشنبه|دو شنبه/.test(text)) return 1;
+      if (/سه‌شنبه|سه شنبه/.test(text)) return 2;
+      if (/چهارشنبه|چهار شنبه/.test(text)) return 3;
+      if (/پنجشنبه|پنج‌شنبه|پنج شنبه/.test(text)) return 4;
+      if (/جمعه/.test(text)) return 5;
+      if (/شنبه/.test(text)) return 6;
+      return null;
+    }
+
+    function executeStructuredAction(act, rawText, tehran) {
+      if (!act || !act.type) return null;
+      const t = act.type;
+
+      if (t === "create_recurring" && act.title) {
+        const rec = {
+          id: "rec-" + Date.now() + Math.floor(Math.random() * 99),
+          title: String(act.title).trim(),
+          weekday: Number(act.weekday ?? 6),
+          start_time: String(act.start_time || "10:00").slice(0, 5),
+          end_time: String(act.end_time || "12:00").slice(0, 5),
+          category: act.category || "study",
+          location: act.location || "",
+          color: "#38bdf8",
+          effective_from: act.effective_from || tehran.isoDate,
+          effective_until: null,
+          is_active: true
+        };
+        state.recurring.push(rec);
+        recordActivity(rawText, "create_recurring_event", "recurring", rec.id, null, rec);
+        return `برنامه هفتگی «${rec.title}» (${PERSIAN_WEEKDAYS[rec.weekday]} ${toFa(rec.start_time)} تا ${toFa(rec.end_time)})`;
+      }
+
+      if (t === "update_recurring" && act.recurring_schedule_id) {
+        const rec = state.recurring.find(r => r.id === act.recurring_schedule_id);
+        if (rec) {
+          const prev = { ...rec };
+          if (act.title) rec.title = String(act.title).trim();
+          if (act.weekday !== undefined && act.weekday !== null) rec.weekday = Number(act.weekday);
+          if (act.start_time) rec.start_time = String(act.start_time).slice(0, 5);
+          if (act.end_time) rec.end_time = String(act.end_time).slice(0, 5);
+          if (act.location !== undefined) rec.location = String(act.location);
+          recordActivity(rawText, "update_recurring_event", "recurring", rec.id, prev, rec);
+          return `ویرایش برنامه هفتگی «${rec.title}»`;
+        }
+      }
+
+      if (t === "delete_recurring" && act.recurring_schedule_id) {
+        const idx = state.recurring.findIndex(r => r.id === act.recurring_schedule_id);
+        if (idx !== -1) {
+          const prev = state.recurring[idx];
+          state.recurring.splice(idx, 1);
+          recordActivity(rawText, "delete_recurring_event", "recurring", prev.id, prev, null);
+          return `حذف برنامه هفتگی «${prev.title}»`;
+        }
+      }
+
+      if (t === "cancel_occurrence" && act.recurring_schedule_id) {
+        const ov = {
+          id: "ov-" + Date.now(),
+          recurring_schedule_id: act.recurring_schedule_id,
+          original_date: act.original_date || tehran.isoDate,
+          override_type: "cancelled",
+          reason: act.reason || "لغو موقت توسط دستیار"
+        };
+        state.overrides.push(ov);
+        recordActivity(rawText, "cancel_event_occurrence", "overrides", ov.id, null, ov);
+        return `لغو موقت جلسه در ${fmtJalaliShort(ov.original_date)}`;
+      }
+
+      if (t === "move_occurrence" && act.recurring_schedule_id) {
+        const ov = {
+          id: "ov-" + Date.now(),
+          recurring_schedule_id: act.recurring_schedule_id,
+          original_date: act.original_date || tehran.isoDate,
+          override_type: "moved",
+          new_date: act.new_date || tehran.isoDate,
+          new_start_time: act.new_start_time || "10:00",
+          new_end_time: act.new_end_time || "12:00",
+          reason: act.reason || "جابه‌جایی موقت"
+        };
+        state.overrides.push(ov);
+        recordActivity(rawText, "move_event_occurrence", "overrides", ov.id, null, ov);
+        return `جابه‌جایی موقت جلسه به ${fmtJalaliShort(ov.new_date)}`;
+      }
+
+      if (t === "create_event" && act.title) {
+        const ev = {
+          id: "ev-" + Date.now() + Math.floor(Math.random() * 99),
+          title: String(act.title).trim(),
+          event_date: act.event_date || tehran.isoDate,
+          start_time: String(act.start_time || "10:00").slice(0, 5),
+          end_time: String(act.end_time || "11:00").slice(0, 5),
+          location: act.location || "",
+          category: act.category || "event",
+          color: "#a855f7",
+          is_outdoor: Boolean(act.is_outdoor)
+        };
+        state.events.push(ev);
+        recordActivity(rawText, "create_one_time_event", "events", ev.id, null, ev);
+        return `رویداد «${ev.title}» (${fmtJalaliShort(ev.event_date)})`;
+      }
+
+      if (t === "delete_event" && act.event_id) {
+        const idx = state.events.findIndex(e => e.id === act.event_id);
+        if (idx !== -1) {
+          const prev = state.events[idx];
+          state.events.splice(idx, 1);
+          recordActivity(rawText, "delete_event", "events", prev.id, prev, null);
+          return `حذف رویداد «${prev.title}»`;
+        }
+      }
+
+      if (t === "create_task" && act.title) {
+        const task = {
+          id: "t-" + Date.now() + Math.floor(Math.random() * 99),
+          title: String(act.title).trim(),
+          priority: ["low","medium","high","urgent"].includes(act.priority) ? act.priority : "medium",
+          status: "pending",
+          due_date: act.due_date || null,
+          project_id: act.project_id || null,
+          estimated_duration_min: Number(act.estimated_duration_min || 60)
+        };
+        state.tasks.unshift(task);
+        recordActivity(rawText, "create_task", "tasks", task.id, null, task);
+        return `وظیفه «${task.title}»`;
+      }
+
+      if (t === "complete_task" && act.task_id) {
+        const task = state.tasks.find(x => x.id === act.task_id);
+        if (task) {
+          const prev = { ...task };
+          task.status = "completed";
+          task.completed_at = fmtJalaliShort(tehran.isoDate);
+          recordActivity(rawText, "complete_task", "tasks", task.id, prev, task);
+          return `تکمیل وظیفه «${task.title}»`;
+        }
+      }
+
+      if (t === "create_exam" && act.course && act.title) {
+        const bucket = ensureCourseBucket(String(act.course).trim());
+        const ex = { id: "ex-" + Date.now(), title: String(act.title).trim(), date_iso: act.date_iso || tehran.isoDate, time: act.time || "09:00", notes: act.notes || "" };
+        bucket.exams.push(ex);
+        return `امتحان «${ex.title}» برای درس ${act.course}`;
+      }
+
+      if (t === "delete_task" && act.task_id) {
+        const idx = state.tasks.findIndex(x => x.id === act.task_id);
+        if (idx !== -1) {
+          const prev = state.tasks[idx];
+          state.tasks.splice(idx, 1);
+          recordActivity(rawText, "delete_task", "tasks", prev.id, prev, null);
+          return `حذف وظیفه «${prev.title}»`;
+        }
+      }
+
+      if (t === "create_project" && act.name) {
+        const proj = { id: "proj-" + Date.now(), name: String(act.name).trim(), status: "active", color: "#e11d48" };
+        state.projects.push(proj);
+        recordActivity(rawText, "create_project", "projects", proj.id, null, proj);
+        return `پروژه «${proj.name}»`;
+      }
+
+      if (t === "create_important_date" && act.title) {
+        const imp = {
+          id: "imp-" + Date.now() + Math.floor(Math.random() * 99),
+          title: String(act.title).trim(),
+          calendar_type: act.calendar_type === "gregorian" ? "gregorian" : "jalali",
+          month: Math.min(12, Math.max(1, Number(act.month || tehran.jalali.jm))),
+          day: Math.min(31, Math.max(1, Number(act.day || tehran.jalali.jd))),
+          recurrence: act.recurrence === "none" ? "none" : "yearly",
+          category: act.category || "custom",
+          reminder_days_before: Array.isArray(act.reminder_days_before) ? act.reminder_days_before.map(Number) : [3, 0]
+        };
+        state.importantDates.push(imp);
+        recordActivity(rawText, "create_important_date", "importantDates", imp.id, null, imp);
+        return `تاریخ مهم «${imp.title}» (${toFa(imp.day)} ${JALALI_MONTHS[imp.month - 1]})`;
+      }
+
+      if (t === "delete_important_date" && act.important_date_id) {
+        const idx = state.importantDates.findIndex(d => d.id === act.important_date_id);
+        if (idx !== -1) {
+          const prev = state.importantDates[idx];
+          state.importantDates.splice(idx, 1);
+          recordActivity(rawText, "delete_important_date", "importantDates", prev.id, prev, null);
+          return `حذف تاریخ مهم «${prev.title}»`;
+        }
+      }
+
+      if (t === "save_memory" && act.key && act.value) {
+        const existing = state.memories.find(m => m.key === act.key);
+        if (existing) existing.value = String(act.value);
+        else state.memories.push({ id: "mem-" + Date.now(), key: String(act.key), value: String(act.value) });
+        return `ذخیره در حافظه (${act.key})`;
+      }
+
+      return null;
+    }
+
+
+    let aiFullLastError = "";
+
+    function normalizeOpenAiEndpoint(baseUrl) {
+      let clean = (baseUrl || "https://api.avalai.ir/v1").trim();
+      if (!/^https?:\/\//i.test(clean)) clean = "https://" + clean;
+      clean = clean.replace(/\/+$/, "");
+      if (/\/chat\/completions$/i.test(clean)) return clean;
+      if (/\/v1$/i.test(clean)) return `${clean}/chat/completions`;
+      return `${clean}/v1/chat/completions`;
+    }
+
+    function parseAiJsonReply(rawReply) {
+      const txt = String(rawReply || "").trim();
+      if (!txt) return { reply: "", actions: [] };
+      const unfenced = txt.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      try {
+        return JSON.parse(unfenced);
+      } catch {}
+      const start = unfenced.indexOf("{");
+      const end = unfenced.lastIndexOf("}");
+      if (start !== -1 && end > start) {
+        try {
+          return JSON.parse(unfenced.slice(start, end + 1));
+        } catch {}
+      }
+      // Graceful fallback when model returns plain Persian text instead of JSON
+      return { reply: unfenced, actions: [] };
+    }
+
+    async function callOpenAICompatible(baseUrl, apiKey, model, sysInstruction, recentHistory, rawText) {
+      const endpoint = normalizeOpenAiEndpoint(baseUrl);
+      const messages = [
+        { role: "system", content: sysInstruction },
+        ...recentHistory.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.parts[0].text })),
+        { role: "user", content: rawText }
+      ];
+
+      const doRequest = async (useJsonMode) => {
+        const body = {
+          model: (model || "gpt-4o-mini").trim(),
+          messages,
+          temperature: 0.15
+        };
+        if (useJsonMode) body.response_format = { type: "json_object" };
+        return await fetchWithTimeout(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey.trim()}`
+          },
+          body: JSON.stringify(body)
+        }, 25000);
+      };
+
+      let res = await doRequest(true);
+      if (!res.ok && res.status === 400) {
+        // Many OpenAI-compatible gateways/models reject response_format: json_object — retry cleanly without it
+        const firstErr = await res.text().catch(() => "");
+        if (/response_format|json_object|unsupported|invalid/i.test(firstErr)) {
+          res = await doRequest(false);
+        } else {
+          throw new Error(`HTTP 400: ${firstErr.slice(0, 220)}`);
+        }
+      }
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => "");
+        throw new Error(`HTTP ${res.status}: ${errTxt.slice(0, 220)}`);
+      }
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || "";
+    }
+
+    async function callGeminiModel(apiKey, preferredModel, payloadBody) {
+      const cleanKey = apiKey.trim();
+      const candidateModels = Array.from(new Set([
+        preferredModel,
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-2.0-flash",
+        "gemini-3-flash-preview",
+        "gemini-flash-latest"
+      ].filter(Boolean)));
+
+      const aiStudioBase = {
+        name: "aistudio",
+        url: m => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`
+      };
+      const vertexBase = {
+        name: "vertex",
+        url: m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(m)}:generateContent`
+      };
+      // Both AIza... and newer AQ... Google AI Studio keys work on generativelanguage.googleapis.com first!
+      // Only fall back to aiplatform.googleapis.com (Vertex/Agent Platform) for non-AIza keys if AI Studio rejects them.
+      const bases = cleanKey.startsWith("AIza") ? [aiStudioBase] : [aiStudioBase, vertexBase];
+
+      // Try cached working route first (only if key and preferred model match)
+      if (workingGeminiRoute && workingGeminiRoute.apiKey === cleanKey && workingGeminiRoute.preferredModel === preferredModel) {
+        try {
+          const res = await fetchWithTimeout(workingGeminiRoute.url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey },
+            body: JSON.stringify(payloadBody)
+          }, 25000);
+          if (res.ok) return { data: await res.json(), model: workingGeminiRoute.model };
+        } catch {}
+        workingGeminiRoute = null;
+      }
+
+      let lastErr = "";
+      for (const base of bases) {
+        for (const model of candidateModels) {
+          const url = base.url(model);
+          try {
+            const res = await fetchWithTimeout(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey },
+              body: JSON.stringify(payloadBody)
+            }, 25000);
+            if (res.ok) {
+              workingGeminiRoute = { apiKey: cleanKey, preferredModel, url, model };
+              return { data: await res.json(), model };
+            }
+            const errTxt = await res.text().catch(() => "");
+            lastErr = `HTTP ${res.status} (${base.name}/${model}): ${errTxt.slice(0, 180)}`;
+            if (/User location is not supported/i.test(errTxt)) {
+              throw new Error("تحریم منطقه‌ای گوگل (User location is not supported): فیلترشکن را روشن کنید یا از AvalAI استفاده کنید.");
+            }
+            if (/API_KEY_INVALID/i.test(errTxt)) {
+              throw new Error(`کلید API نامعتبر است: ${errTxt.slice(0, 140)}`);
+            }
+            // If this host returns 401/403 (e.g. API disabled on this endpoint), break inner model loop and try the next host
+            if (res.status === 401 || res.status === 403) {
+              break;
+            }
+          } catch (e) {
+            if (e.name === "AbortError") {
+              lastErr = "اتصال به Gemini بیش از حد طول کشید (Timeout). فیلترشکن یا اینترنت را بررسی کنید.";
+              throw new Error(lastErr);
+            }
+            if (/تحریم منطقه‌ای|کلید API نامعتبر/.test(e.message || "")) throw e;
+            lastErr = e.message || "خطای شبکه در اتصال به Gemini";
+          }
+        }
+      }
+      throw new Error(lastErr || "مدل مناسبی در Gemini پاسخ نداد.");
+    }
+
+    function resolveActiveAiConfig() {
+      const provider = state.integrations.aiProvider || "gemini";
+      const gemKey = (state.integrations.geminiApiKey || "").trim();
+      const oaiKey = (state.integrations.openaiApiKey || "").trim();
+      if (provider === "openai_compat" && oaiKey.length > 5) return { mode: "openai_compat", key: oaiKey };
+      if (provider === "gemini" && gemKey.length > 8) return { mode: "gemini", key: gemKey };
+      // Smart fallback: if user entered a key in the other provider box, use it
+      if (oaiKey.length > 5) return { mode: "openai_compat", key: oaiKey };
+      if (gemKey.length > 8) return { mode: "gemini", key: gemKey };
+      return { mode: "none", key: "" };
+    }
+
+    async function testAiConnection() {
+      const active = resolveActiveAiConfig();
+      if (active.mode === "none") {
+        aiFullLastError = "هیچ کلید API وارد نشده است. ابتدا کلید Gemini یا AvalAI/OpenRouter را وارد کنید.";
+        aiLastStatus = "کلید API وارد نشده";
+        applyTheme();
+        return { ok: false, message: aiFullLastError };
+      }
+      try {
+        let usedModel = "";
+        const pingSys = 'فقط یک JSON معتبر به شکل {"reply":"متصل شد"} برگردان.';
+        if (active.mode === "openai_compat") {
+          usedModel = (state.integrations.openaiModel || "gpt-4o-mini").trim();
+          await callOpenAICompatible(
+            state.integrations.openaiBaseUrl || "https://api.avalai.ir/v1",
+            active.key,
+            usedModel,
+            pingSys,
+            [],
+            "تست اتصال"
+          );
+        } else {
+          const preferred = (state.integrations.geminiModel || "gemini-2.5-flash").trim();
+          const out = await callGeminiModel(active.key, preferred, {
+            systemInstruction: { parts: [{ text: pingSys }] },
+            contents: [{ role: "user", parts: [{ text: "تست اتصال" }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0 }
+          });
+          usedModel = out.model;
+        }
+        aiFullLastError = "";
+        aiLastStatus = `متصل به ${usedModel} ✓`;
+        applyTheme();
+        return { ok: true, message: `اتصال موفق به ${usedModel} ✓` };
+      } catch (err) {
+        aiFullLastError = String(err.message || err);
+        aiLastStatus = "خطای اتصال AI — برو به تنظیمات";
+        applyTheme();
+        return { ok: false, message: aiFullLastError };
+      }
+    }
+
+    async function processAiCommand(rawText) {
+      const text = toEn(rawText).trim();
+      const tehran = getTehranNow();
+      const activeAi = resolveActiveAiConfig();
+
+      // 1) Try Real LLM (OpenAI-Compatible like AvalAI/OpenRouter OR Google Gemini)
+      if (activeAi.mode !== "none") {
+        const primaryModel = (state.integrations.geminiModel || "gemini-2.5-flash").trim();
+
+        const ctx = {
+          today_iso: tehran.isoDate,
+          today_jalali: fmtJalaliFull(tehran.isoDate),
+          tomorrow_iso: addDays(tehran.isoDate, 1),
+          weekday_map: "0=یکشنبه, 1=دوشنبه, 2=سه‌شنبه, 3=چهارشنبه, 4=پنجشنبه, 5=جمعه, 6=شنبه",
+          recurring_schedules: state.recurring,
+          one_time_events: state.events,
+          tasks: state.tasks,
+          projects: state.projects,
+          important_dates: state.importantDates,
+          memories: state.memories
+        };
+
+        const sysInstruction = `تو «مغز هوشمند و دستیار اجرایی Personal OS» هستی و تسلط کامل روی تمام بخش‌های سایت (برنامه هفتگی ثابت، استثناهای موقت، رویدادهای تک‌جلسه‌ای، وظایف، پروژه‌ها، تاریخ‌های مهم، امتحانات دروس و حافظه) داری.
+
+قوانین طلایی:
+1. عنوان‌ها را بسیار تمیز و کوتاه استخراج کن! هرگز فعل‌های دستوری مثل «بنویس»، «ثبت کن»، «اضافه کن»، «بذار»، «آقا» یا تاریخ را داخل title نیاور. مثال: «تاریخ ۱۵ مرداد رو بنویس تولد خودم» => title باید دقیقاً «تولد خودم»، month: 5، day: 15 باشد.
+2. بین بخش‌ها کاملاً دقیق تفکیک کن:
+   - هر چیزی که مربوط به برنامه هفتگی/ثابت/هر هفته است (مثلاً «بزار تو برنامه هفتگی» یا «هر دوشنبه ساعت ۵») => حتماً create_recurring (نه create_task!).
+   - هر چیزی که یک تاریخ خاص و ساعت دارد => create_event.
+   - لغو یا جابه‌جایی فقط همین هفته => cancel_occurrence یا move_occurrence (هرگز قالب هفتگی را حذف نکن).
+   - تولد، سالگرد، مناسبت تاریخی => create_important_date.
+   - امتحان یا کوییز درس => create_exam.
+   - کار بدون زمان ثابت یا چک‌لیست => create_task.
+3. همیشه خروجی را دقیقاً به فرمت JSON معتبر زیر برگردان (می‌توانی همزمان چند action در آرایه actions برگردانی):
+{
+  "reply": "پاسخ کوتاه، دقیق و طبیعی به فارسی که بگوید دقیقاً چه کاری در کدام بخش انجام شد",
+  "actions": [
+    // انتخاب از بین:
+    // {"type":"create_recurring","title":"...","weekday":0..6,"start_time":"HH:MM","end_time":"HH:MM","location":""}
+    // {"type":"update_recurring","recurring_schedule_id":"...","title":"...","weekday":0..6,"start_time":"HH:MM","end_time":"HH:MM"}
+    // {"type":"delete_recurring","recurring_schedule_id":"..."}
+    // {"type":"cancel_occurrence","recurring_schedule_id":"...","original_date":"YYYY-MM-DD","reason":"..."}
+    // {"type":"move_occurrence","recurring_schedule_id":"...","original_date":"YYYY-MM-DD","new_date":"YYYY-MM-DD","new_start_time":"HH:MM","new_end_time":"HH:MM"}
+    // {"type":"create_event","title":"...","event_date":"YYYY-MM-DD","start_time":"HH:MM","end_time":"HH:MM","location":""}
+    // {"type":"delete_event","event_id":"..."}
+    // {"type":"create_task","title":"...","priority":"low|medium|high|urgent","due_date":"YYYY-MM-DD یا null","project_id":"id یا null"}
+    // {"type":"complete_task","task_id":"..."}
+    // {"type":"delete_task","task_id":"..."}
+    // {"type":"create_exam","course":"نام درس","title":"عنوان امتحان","date_iso":"YYYY-MM-DD","time":"HH:MM","notes":""}
+    // {"type":"create_project","name":"..."}
+    // {"type":"create_important_date","title":"...","calendar_type":"jalali","month":1..12,"day":1..31,"reminder_days_before":[3,0]}
+    // {"type":"delete_important_date","important_date_id":"..."}
+    // {"type":"save_memory","key":"...","value":"..."}
+  ]
+}
+
+وضعیت زنده دیتابیس کاربر:
+${JSON.stringify(ctx)}`;
+
+        // Build strictly alternating user/model history (Gemini requires first turn = user and no consecutive user turns)
+        const lastMsg = state.chatMessages[state.chatMessages.length - 1];
+        const priorMsgs = (lastMsg && lastMsg.role === "user" && lastMsg.content === rawText
+          ? state.chatMessages.slice(0, -1)
+          : state.chatMessages
+        ).slice(-6);
+        const recentHistory = [];
+        for (const m of priorMsgs) {
+          const r = m.role === "assistant" ? "model" : "user";
+          if (recentHistory.length === 0 && r === "model") continue;
+          if (recentHistory.length > 0 && recentHistory[recentHistory.length - 1].role === r) continue;
+          recentHistory.push({ role: r, parts: [{ text: m.content }] });
+        }
+        if (recentHistory.length > 0 && recentHistory[recentHistory.length - 1].role === "user") {
+          recentHistory.pop();
+        }
+
+        const payloadBody = {
+          systemInstruction: { parts: [{ text: sysInstruction }] },
+          contents: [...recentHistory, { role: "user", parts: [{ text: rawText }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.15 }
+        };
+
+        try {
+          let rawReply = "";
+          let usedModel = "";
+          if (activeAi.mode === "openai_compat") {
+            usedModel = (state.integrations.openaiModel || "gpt-4o-mini").trim();
+            rawReply = await callOpenAICompatible(
+              state.integrations.openaiBaseUrl || "https://api.avalai.ir/v1",
+              activeAi.key,
+              usedModel,
+              sysInstruction,
+              recentHistory,
+              rawText
+            );
+          } else {
+            const out = await callGeminiModel(activeAi.key, primaryModel, payloadBody);
+            usedModel = out.model;
+            rawReply = out.data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          }
+          const parsed = parseAiJsonReply(rawReply);
+          const actions = Array.isArray(parsed.actions) ? parsed.actions : (parsed.action ? [parsed.action] : []);
+          const executedLabels = [];
+          for (const act of actions) {
+            const lbl = executeStructuredAction(act, rawText, tehran);
+            if (lbl) executedLabels.push(lbl);
+          }
+          if (executedLabels.length) saveState();
+          aiFullLastError = "";
+          aiLastStatus = `متصل به ${usedModel} ✓`;
+          applyTheme();
+          return parsed.reply || (executedLabels.length ? `انجام شد: ${executedLabels.join("، ")}` : "انجام شد.");
+        } catch (err) {
+          aiFullLastError = String(err.message || err);
+          aiLastStatus = `خطای اتصال AI — برو به تنظیمات`;
+          applyTheme();
+          return `⚠️ اتصال به مدل هوش مصنوعی برقرار نشد (${aiFullLastError.slice(0, 140)}).\nلطفاً در بخش «تنظیمات» کلید API و روشن بودن فیلترشکن (یا استفاده از AvalAI) را چک کن و دکمه «تست اتصال هوش مصنوعی» را بزن.`;
+        }
+      }
+
+      // 2) Upgraded Smart Persian Fallback Engine (clean title extraction + full routing)
+      // A. Temporary cancellation
+      if (/کنسل|لغو/.test(text)) {
+        const rec = state.recurring.find(r => text.includes(r.title) || r.title.split(" ").some(w => w.length > 2 && text.includes(w))) || state.recurring[0];
+        if (rec) {
+          const week = getIranWeek(tehran.isoDate);
+          const targetDate = week.find(d => getWeekday(d) === rec.weekday) || tehran.isoDate;
+          executeStructuredAction({ type: "cancel_occurrence", recurring_schedule_id: rec.id, original_date: targetDate }, rawText, tehran);
+          saveState();
+          return `جلسه «${rec.title}» در ${fmtJalaliFull(targetDate)} به‌صورت موقت لغو شد و برنامه ثابت هفتگی دست‌نخورده ماند.`;
+        }
+      }
+
+      // B. Important date / Birthday ("تاریخ 15 مرداد رو بنویس تولد خودم")
+      const mIdx = JALALI_MONTHS.findIndex(m => text.includes(m));
+      if (/تولد|سالگرد|مناسبت|تاریخ مهم/.test(text) || (mIdx >= 0 && /\b([1-9]|[12]\d|3[01])\b/.test(text) && !/ساعت/.test(text))) {
+        const dayMatch = text.match(/\b([1-9]|[12]\d|3[01])\b/);
+        const month = mIdx >= 0 ? mIdx + 1 : tehran.jalali.jm;
+        const day = dayMatch ? Number(dayMatch[1]) : tehran.jalali.jd;
+        const cleanTitle = cleanPersianTitle(rawText) || (text.includes("تولد") ? "تولد" : "تاریخ مهم");
+        executeStructuredAction({
+          type: "create_important_date",
+          title: cleanTitle,
+          calendar_type: "jalali",
+          month,
+          day,
+          reminder_days_before: text.includes("سه روز") || text.includes("3") ? [3, 0] : [1, 0]
+        }, rawText, tehran);
+        saveState();
+        return `«${cleanTitle}» برای تاریخ ${toFa(day)} ${JALALI_MONTHS[month - 1]} در بخش تاریخ‌های مهم (با تکرار سالانه) ثبت شد.`;
+      }
+
+      // C. Recurring Weekly Schedule ("بزار تو برنامه هفتگی" / "هر شنبه ساعت ۱۰ تا ۱۲ ریاضی")
+      const wdFound = detectPersianWeekday(text);
+      if (/برنامه هفتگی|هفتگی|هر\s*(شنبه|یکشنبه|دوشنبه|سه‌شنبه|سه شنبه|چهارشنبه|پنجشنبه|جمعه)/.test(text)) {
+        const timeRange = text.match(/(\d{1,2})(?::(\d{2}))?\s*(?:تا|الی|-)\s*(\d{1,2})(?::(\d{2}))?/);
+        const singleHour = text.match(/ساعت\s*(\d{1,2})(?::(\d{2}))?/);
+        let start = "10:00", end = "12:00";
+        if (timeRange) {
+          start = `${String(Number(timeRange[1])).padStart(2,"0")}:${String(Number(timeRange[2]||0)).padStart(2,"0")}`;
+          end = `${String(Number(timeRange[3])).padStart(2,"0")}:${String(Number(timeRange[4]||0)).padStart(2,"0")}`;
+        } else if (singleHour) {
+          const h = Number(singleHour[1]);
+          start = `${String(h).padStart(2,"0")}:${String(Number(singleHour[2]||0)).padStart(2,"0")}`;
+          end = `${String(Math.min(23, h + 2)).padStart(2,"0")}:${String(Number(singleHour[2]||0)).padStart(2,"0")}`;
+        }
+        const weekday = wdFound !== null ? wdFound : 6;
+        const cleanTitle = cleanPersianTitle(rawText) || "برنامه هفتگی جدید";
+        executeStructuredAction({ type: "create_recurring", title: cleanTitle, weekday, start_time: start, end_time: end }, rawText, tehran);
+        saveState();
+        return `«${cleanTitle}» در برنامه ثابت هفتگی برای هر ${PERSIAN_WEEKDAYS[weekday]} ساعت ${toFa(start)} تا ${toFa(end)} ثبت شد.`;
+      }
+
+      // D. Find free slots
+      if (/زمان خالی|وقت آزاد|وقت خالی/.test(text)) {
+        const target = text.includes("فردا") ? addDays(tehran.isoDate, 1) : tehran.isoDate;
+        const durMatch = text.match(/(\d+)\s*ساعت/);
+        const durMin = durMatch ? Number(durMatch[1]) * 60 : text.includes("سه ساعت") ? 180 : text.includes("دو ساعت") ? 120 : 60;
+        const slots = findFreeSlots(target, durMin);
+        if (!slots.length) return `در تاریخ ${fmtJalaliShort(target)} بازه آزاد ${toFa(durMin / 60)} ساعته پیدا نشد.`;
+        return `بازه‌های آزاد ${fmtJalaliFull(target)}:\n` + slots.map(s => `• ${toFa(s.start)} تا ${toFa(s.end)}`).join("\n");
+      }
+
+      // E. Query schedule
+      if (/چه برنامه|برنامه‌ام|برنامه امروز|برنامه فردا/.test(text)) {
+        const target = text.includes("فردا") ? addDays(tehran.isoDate, 1) : tehran.isoDate;
+        const occ = expandRange(target, target, false);
+        if (!occ.length) return `برای ${fmtJalaliFull(target)} رویدادی ثبت نشده است.`;
+        return `برنامه ${fmtJalaliFull(target)}:\n` + occ.map(o => `• ${toFa(o.start_time)} تا ${toFa(o.end_time)} — ${o.title}`).join("\n");
+      }
+
+      // F. One-time event with time
+      const hourMatch = text.match(/ساعت\s*(\d{1,2})(?::(\d{2}))?/);
+      if (hourMatch) {
+        const h = Math.min(22, Math.max(0, Number(hourMatch[1])));
+        const m = Number(hourMatch[2] || 0);
+        const start = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+        const end = `${String(Math.min(23, h + 2)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+        const target = text.includes("فردا") ? addDays(tehran.isoDate, 1) : tehran.isoDate;
+        const conflicts = detectConflict(target, start, end);
+        if (conflicts.length) {
+          const alts = findFreeSlots(target, 120).slice(0, 2);
+          return `تداخل زمانی با «${conflicts[0].title}» (${toFa(conflicts[0].start_time)} تا ${toFa(conflicts[0].end_time)}) وجود دارد.` +
+            (alts.length ? `\nبازه‌های آزاد پیشنهادی: ${alts.map(a => `${toFa(a.start)} تا ${toFa(a.end)}`).join(" یا ")}` : "");
+        }
+        const cleanTitle = cleanPersianTitle(rawText) || "رویداد جدید";
+        executeStructuredAction({ type: "create_event", title: cleanTitle, event_date: target, start_time: start, end_time: end }, rawText, tehran);
+        saveState();
+        return `رویداد «${cleanTitle}» برای ${fmtJalaliFull(target)} ساعت ${toFa(start)} تا ${toFa(end)} ثبت شد.`;
+      }
+
+      // G. Weekly analysis
+      if (/تحلیل|گزارش|فشرده/.test(text)) {
+        const done = state.tasks.filter(t => t.status === "completed").length;
+        const pending = state.tasks.filter(t => t.status !== "completed" && t.status !== "cancelled").length;
+        const pct = done + pending ? Math.round((done / (done + pending)) * 100) : 0;
+        return `نرخ تکمیل وظایف: ${toFa(pct)}٪ (${toFa(done)} تکمیل‌شده، ${toFa(pending)} در انتظار). تعداد برنامه‌های ثابت هفتگی فعال: ${toFa(state.recurring.length)}.`;
+      }
+
+      // H. Default -> Clean Task
+      const priority = /فوری/.test(text) ? "urgent" : /مهم|بالا/.test(text) ? "high" : "medium";
+      const due = text.includes("فردا") ? addDays(tehran.isoDate, 1) : text.includes("امروز") ? tehran.isoDate : null;
+      const cleanTitle = cleanPersianTitle(rawText) || rawText.trim();
+      executeStructuredAction({ type: "create_task", title: cleanTitle, priority, due_date: due }, rawText, tehran);
+      saveState();
+      return `وظیفه «${cleanTitle}» با اولویت ${priority === "urgent" ? "فوری" : priority === "high" ? "بالا" : "متوسط"} ثبت شد.`;
+    }
+
+    // =========================================================================
+    // 8. THEME & SNOWFALL RENDERING
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      const sub = document.getElementById("brand-subtitle");
+      const icon = document.getElementById("brand-icon");
+      if (sub) sub.textContent = state.theme === "yalda-night" ? "حالت شب یلدا" : state.theme === "winter-light" ? "زمستان روشن" : "زمستان شبانه";
+      if (icon) icon.setAttribute("data-lucide", state.theme === "yalda-night" ? "flame" : "snowflake");
+
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        const active = btn.getAttribute("data-set-theme") === state.theme;
+        btn.style.background = active ? "var(--primary)" : "transparent";
+        btn.style.color = active ? "var(--primary-fg)" : "var(--muted)";
+        btn.style.fontWeight = active ? "600" : "400";
+      });
+
+      const snowLbl = document.getElementById("snow-status-label");
+      if (snowLbl) snowLbl.textContent = state.snowfall ? "روشن" : "خاموش";
+
+      const snowLayer = document.getElementById("snow-layer");
+      if (state.snowfall) {
+        if (!snowLayer.childElementCount) {
+          const flakes = [
+            { l: "7%", s: 4, d: 16, dl: 0 }, { l: "18%", s: 3, d: 21, dl: 2 },
+            { l: "31%", s: 5, d: 18, dl: 5 }, { l: "46%", s: 3, d: 23, dl: 1 },
+            { l: "60%", s: 4, d: 19, dl: 6 }, { l: "75%", s: 3, d: 22, dl: 3 },
+            { l: "89%", s: 5, d: 17, dl: 4 }
+          ];
+          snowLayer.innerHTML = flakes.map(f =>
+            `<span class="snowflake" style="left:${f.l};width:${f.s}px;height:${f.s}px;animation-duration:${f.d}s;animation-delay:${f.dl}s;"></span>`
+          ).join("");
+        }
+      } else {
+        snowLayer.innerHTML = "";
+      }
+
+      const badge = document.getElementById("ai-mode-badge");
+      if (badge) {
+        const prov = state.integrations.aiProvider || "gemini";
+        const hasKey = prov === "openai_compat" ? Boolean(state.integrations.openaiApiKey) : Boolean(state.integrations.geminiApiKey);
+        badge.textContent = aiLastStatus || (hasKey ? `آماده اتصال به ${prov === "openai_compat" ? state.integrations.openaiModel : state.integrations.geminiModel}` : "کلید AI وارد نشده (برو به تنظیمات)");
+      }
+      const dbLbl = document.getElementById("db-sync-label");
+      if (dbLbl) dbLbl.textContent = dbSyncStatus;
+    }
+
+    // =========================================================================
+    // 9. PAGE RENDERERS
+    // =========================================================================
+    const NAV = [
+      { id: "dashboard", label: "داشبورد", icon: "layout-dashboard" },
+      { id: "calendar", label: "تقویم و برنامه", icon: "calendar-days" },
+      { id: "courses", label: "داشبورد دروس", icon: "book-open" },
+      { id: "tasks", label: "وظایف و پروژه‌ها", icon: "check-square" },
+      { id: "dates", label: "تاریخ‌های مهم", icon: "gift" },
+      { id: "weather", label: "آب‌وهوای تهران", icon: "cloud-snow" },
+      { id: "history", label: "تاریخچه و بازگشت", icon: "history" },
+      { id: "settings", label: "تنظیمات و اتصال دیتابیس", icon: "settings" }
+    ];
+
+    function renderNav() {
+      const mkBtn = (n, mobile = false) => {
+        const active = state.activePage === n.id;
+        return `<button type="button" data-nav="${n.id}" class="w-full flex items-center gap-2.5 px-3 ${mobile ? "py-3" : "py-2"} rounded-lg text-sm transition text-right ${active ? "os-btn-primary font-medium" : "text-muted hover:opacity-90"}">
+          <i data-lucide="${n.icon}" class="w-4 h-4 shrink-0"></i><span>${n.label}</span>
+        </button>`;
+      };
+      document.getElementById("desktop-nav").innerHTML = NAV.map(n => mkBtn(n, false)).join("");
+      document.getElementById("mobile-nav-drawer").innerHTML = NAV.map(n => mkBtn(n, true)).join("");
+    }
+
+    function renderDashboard() {
+      const tehran = getTehranNow();
+      const tmr = addDays(tehran.isoDate, 1);
+      const todayOcc = expandRange(tehran.isoDate, tehran.isoDate, true);
+      const tmrOcc = expandRange(tmr, tmr, false);
+      const done = state.tasks.filter(t => t.status === "completed");
+      const pending = state.tasks.filter(t => ["inbox", "pending", "in_progress"].includes(t.status));
+      const overdue = pending.filter(t => t.due_date && t.due_date < tehran.isoDate);
+      const todayDue = pending.filter(t => t.due_date === tehran.isoDate);
+      const pct = done.length + pending.length ? Math.round((done.length / (done.length + pending.length)) * 100) : 0;
+
+      // Proactive insights
+      const insights = [];
+      if (overdue.length) insights.push({ title: `${toFa(overdue.length)} کار عقب‌افتاده`, msg: `«${overdue[0].title}» از مهلتش گذشته است.` });
+      if (todayDue.length) insights.push({ title: `${toFa(todayDue.length)} ددلاین امروز`, msg: `کار «${todayDue[0].title}» تا پایان امروز مهلت دارد.` });
+      if (weatherData?.tomorrow?.prob >= 50) insights.push({ title: `احتمال بارش فردا (${toFa(weatherData.tomorrow.prob)}٪)`, msg: `وضعیت تهران فردا: ${weatherData.tomorrow.cond}. چتر همراه داشته باشید.` });
+      if (!insights.length) insights.push({ title: "برنامه متعادل است", msg: "تداخل زمانی یا هشدار فوری در برنامه امروز دیده نمی‌شود." });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-muted">نمای کلی امروز • منطقه زمانی تهران</div>
+              <h1 class="text-xl md:text-2xl font-bold mt-0.5">${fmtJalaliFull(tehran.isoDate)}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="os-card px-3 py-1.5 text-sm font-medium flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-4 h-4 text-primary"></i>
+                <span>${toFa(tehran.time)}</span>
+              </div>
+              <button type="button" id="dash-open-ai" class="os-btn-primary px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> گفتگو با دستیار
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="os-card p-3.5"><div class="text-xs text-muted">رویدادهای امروز</div><div class="text-2xl font-bold mt-1">${toFa(todayOcc.filter(o => !o.is_cancelled).length)}</div></div>
+            <div class="os-card p-3.5"><div class="text-xs text-muted">کارهای تکمیل‌شده</div><div class="text-2xl font-bold mt-1" style="color:var(--success)">${toFa(done.length)}</div></div>
+            <div class="os-card p-3.5"><div class="text-xs text-muted">در انتظار انجام</div><div class="text-2xl font-bold mt-1 text-primary">${toFa(pending.length)}</div></div>
+            <div class="os-card p-3.5"><div class="text-xs text-muted">عقب‌افتاده / ددلاین</div><div class="text-2xl font-bold mt-1" style="color:var(--danger)">${toFa(overdue.length + todayDue.length)}</div></div>
+          </div>
+
+          <!-- Quick Capture -->
+          <div class="os-card p-3.5">
+            <form id="quick-capture-form" class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg os-btn-primary flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </div>
+              <input id="quick-capture-input" type="text" class="os-input" placeholder="ثبت سریع هوشمند: «دفتر جدید بخرم»، «فردا ساعت ۱۱ جلسه»، «تولد دوستم ۲۵ آذر»..." />
+              <button type="submit" class="os-btn-primary px-4 py-2 rounded-lg text-xs font-medium shrink-0">ثبت</button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div class="xl:col-span-2 space-y-5">
+              <!-- Today's Timeline -->
+              <div class="os-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-primary"></i> تایم‌لاین امروز</h2>
+                  <span class="text-xs text-muted">${fmtJalaliShort(tehran.isoDate)}</span>
+                </div>
+                ${todayOcc.length === 0 && todayDue.length === 0 ? `<p class="text-xs text-muted text-center py-6">برای امروز رویدادی ثبت نشده است.</p>` : `
+                  <div class="space-y-2">
+                    ${todayOcc.map(ev => `
+                      <div class="os-sub p-3 flex items-center justify-between gap-2 ${ev.is_cancelled ? "opacity-55 line-through" : ""}">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <span class="w-1.5 h-9 rounded-full shrink-0" style="background:${ev.color}"></span>
+                          <div class="min-w-0">
+                            <div class="text-sm font-medium truncate">${ev.title}</div>
+                            <div class="text-xs text-muted">${toFa(ev.start_time)} تا ${toFa(ev.end_time)}${ev.location ? " • " + ev.location : ""}</div>
+                          </div>
+                        </div>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md border border-os text-muted shrink-0">
+                          ${ev.is_cancelled ? "لغو موقت" : ev.source_type === "recurring" ? "ثابت هفتگی" : ev.source_type === "one_time" ? "تک‌جلسه‌ای" : "تغییر موقت"}
+                        </span>
+                      </div>
+                    `).join("")}
+                    ${todayDue.map(t => `
+                      <div class="os-sub p-3 flex items-center justify-between gap-2" style="border-style:dashed;">
+                        <button type="button" data-toggle-task="${t.id}" class="flex items-center gap-2 text-right text-sm font-medium">
+                          <i data-lucide="${t.status === "completed" ? "check-circle-2" : "circle"}" class="w-4 h-4 text-primary"></i>
+                          <span>${t.title}</span>
+                        </button>
+                        <span class="text-[11px] text-primary">ددلاین امروز</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+
+              <!-- Tomorrow Preview -->
+              <div class="os-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <h2 class="text-sm font-semibold">پیش‌نمایش فردا (${fmtJalaliFull(tmr)})</h2>
+                  ${weatherData ? `<span class="text-xs text-muted">${weatherData.tomorrow.cond} • ${toFa(Math.round(weatherData.tomorrow.min))}° تا ${toFa(Math.round(weatherData.tomorrow.max))}°</span>` : ""}
+                </div>
+                ${tmrOcc.length === 0 ? `<p class="text-xs text-muted">فردا برنامه ثبت‌شده‌ای ندارید.</p>` : tmrOcc.map(ev => `
+                  <div class="flex items-center justify-between text-sm py-1.5 border-b border-os last:border-0">
+                    <span>${ev.title}</span>
+                    <span class="text-xs text-muted">${toFa(ev.start_time)} - ${toFa(ev.end_time)}</span>
+                  </div>
+                `).join("")}
+              </div>
+
+              <!-- Weekly Progress -->
+              <div class="os-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold">پیشرفت هفتگی وظایف</span>
+                  <span class="font-bold text-primary">${toFa(pct)}٪</span>
+                </div>
+                <div class="h-2 rounded-full overflow-hidden" style="background:var(--secondary);">
+                  <div class="h-full transition-all" style="width:${pct}%;background:var(--primary);"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Side Panel -->
+            <div class="space-y-5">
+              <!-- Tehran Weather Card -->
+              <div class="os-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold flex items-center gap-2"><i data-lucide="cloud-snow" class="w-4 h-4 text-primary"></i> آب‌وهوای تهران</h2>
+                  <span class="text-[10px] text-muted">Open-Meteo</span>
+                </div>
+                ${weatherData ? `
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-3xl font-bold">${toFa(Math.round(weatherData.current.temp))}°</div>
+                      <div class="text-xs text-muted mt-0.5">${weatherData.current.cond}</div>
+                    </div>
+                    <div class="text-xs text-muted space-y-1 text-left">
+                      <div>حس واقعی: ${toFa(Math.round(weatherData.current.feels))}°</div>
+                      <div>رطوبت: ${toFa(weatherData.current.humidity)}٪</div>
+                      <div>باد: ${toFa(Math.round(weatherData.current.wind))} km/h</div>
+                    </div>
+                  </div>
+                ` : `<p class="text-xs text-muted">${weatherError || "در حال دریافت آب‌وهوای زنده تهران..."}</p>`}
+              </div>
+
+              <!-- Proactive AI Insights -->
+              <div class="os-card p-4 space-y-2.5">
+                <h2 class="text-sm font-semibold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-primary"></i> تحلیل هوشمند پیشگیرانه</h2>
+                ${insights.map(ins => `
+                  <div class="os-sub p-3 space-y-1">
+                    <div class="text-xs font-semibold">${ins.title}</div>
+                    <div class="text-xs text-muted leading-relaxed">${ins.msg}</div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <!-- Important Dates -->
+              <div class="os-card p-4 space-y-2">
+                <h2 class="text-sm font-semibold flex items-center gap-2"><i data-lucide="gift" class="w-4 h-4 text-primary"></i> تاریخ‌های مهم شخصی</h2>
+                ${state.importantDates.slice(0, 4).map(d => `
+                  <div class="flex items-center justify-between text-xs py-1.5 border-b border-os last:border-0">
+                    <span>${d.title}</span>
+                    <span class="text-muted">${toFa(d.day)} ${d.calendar_type === "jalali" ? JALALI_MONTHS[d.month - 1] : "/" + toFa(d.month)}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const week = getIranWeek(state.calendarAnchor);
+      const start = state.calendarView === "daily" ? state.calendarAnchor : week[0];
+      const end = state.calendarView === "daily" ? state.calendarAnchor : week[6];
+      const occ = expandRange(start, end, true);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold">تقویم و برنامه هفتگی</h1>
+              <p class="text-xs text-muted mt-0.5">${fmtJalaliFull(state.calendarAnchor)}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex p-1 rounded-lg border border-os text-xs" style="background:var(--card);">
+                <button type="button" data-cal-view="daily" class="px-3 py-1 rounded-md ${state.calendarView === "daily" ? "os-btn-primary" : "text-muted"}">روزانه</button>
+                <button type="button" data-cal-view="weekly" class="px-3 py-1 rounded-md ${state.calendarView === "weekly" ? "os-btn-primary" : "text-muted"}">هفتگی</button>
+                <button type="button" data-cal-view="agenda" class="px-3 py-1 rounded-md ${state.calendarView === "agenda" ? "os-btn-primary" : "text-muted"}">فهرست</button>
+              </div>
+              <button type="button" data-cal-shift="-7" class="os-btn-ghost px-2.5 py-1.5 rounded-lg text-xs">هفته قبل</button>
+              <button type="button" data-cal-today="1" class="os-btn-ghost px-2.5 py-1.5 rounded-lg text-xs">امروز</button>
+              <button type="button" data-cal-shift="7" class="os-btn-ghost px-2.5 py-1.5 rounded-lg text-xs">هفته بعد</button>
+            </div>
+          </div>
+
+          <!-- Add Event / Recurring Form -->
+          <div class="os-card p-4">
+            <form id="add-cal-form" class="grid grid-cols-1 md:grid-cols-6 gap-2.5 items-end">
+              <div>
+                <label class="text-[11px] text-muted block mb-1">نوع</label>
+                <select id="cal-type" class="os-input">
+                  <option value="one_time">رویداد تک‌جلسه‌ای</option>
+                  <option value="recurring">برنامه ثابت هفتگی</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-[11px] text-muted block mb-1">عنوان</label>
+                <input id="cal-title" type="text" class="os-input" placeholder="مثلاً: کلاس زبان / جلسه" required />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted block mb-1">تاریخ / روز</label>
+                <input id="cal-date" type="date" class="os-input" value="${state.calendarAnchor}" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div><label class="text-[11px] text-muted block mb-1">شروع</label><input id="cal-start" type="time" class="os-input" value="10:00" /></div>
+                <div><label class="text-[11px] text-muted block mb-1">پایان</label><input id="cal-end" type="time" class="os-input" value="12:00" /></div>
+              </div>
+              <button type="submit" class="os-btn-primary py-2 px-3 rounded-lg text-xs font-medium">افزودن</button>
+            </form>
+          </div>
+
+          ${state.calendarView === "weekly" ? `
+            <div class="grid grid-cols-1 md:grid-cols-7 gap-2.5">
+              ${week.map(d => {
+                const items = occ.filter(o => o.date === d);
+                const isToday = d === getTehranNow().isoDate;
+                return `
+                  <div class="os-card p-2.5 space-y-2 ${isToday ? "ring-2" : ""}" style="${isToday ? "border-color:var(--primary);" : ""}">
+                    <div class="text-xs font-semibold pb-1.5 border-b border-os flex items-center justify-between">
+                      <span>${PERSIAN_WEEKDAYS[getWeekday(d)]}</span>
+                      <span class="text-[11px] text-muted">${fmtJalaliShort(d)}</span>
+                    </div>
+                    <div class="space-y-1.5 min-h-[140px]">
+                      ${items.length === 0 ? `<div class="text-[11px] text-muted text-center pt-6">آزاد</div>` : items.map(ev => `
+                        <div class="os-sub p-2 text-xs space-y-1 ${ev.is_cancelled ? "opacity-50 line-through" : ""}">
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="font-medium truncate">${ev.title}</span>
+                            ${ev.source_type === "recurring" && !ev.is_cancelled ? `<button type="button" data-cancel-occ="${ev.parent_id}|${ev.original_date}" title="لغو موقت همین جلسه" class="text-muted hover:text-red-400">×</button>` : ""}
+                          </div>
+                          <div class="text-[10px] text-muted">${toFa(ev.start_time)} - ${toFa(ev.end_time)}</div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="os-card p-4 space-y-2">
+              ${occ.length === 0 ? `<p class="text-xs text-muted text-center py-6">رویدادی وجود ندارد.</p>` : occ.map(ev => `
+                <div class="os-sub p-3 flex items-center justify-between ${ev.is_cancelled ? "opacity-50 line-through" : ""}">
+                  <div>
+                    <div class="text-sm font-medium">${ev.title}</div>
+                    <div class="text-xs text-muted">${fmtJalaliFull(ev.date)} • ${toFa(ev.start_time)} تا ${toFa(ev.end_time)}</div>
+                  </div>
+                  ${ev.source_type === "recurring" && !ev.is_cancelled ? `<button type="button" data-cancel-occ="${ev.parent_id}|${ev.original_date}" class="os-btn-ghost px-2.5 py-1 rounded-lg text-xs">لغو همین جلسه</button>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          `}
+
+          <!-- Recurring Templates -->
+          <div class="os-card p-4 space-y-3">
+            <h2 class="text-sm font-semibold">قالب‌های برنامه ثابت هفتگی (${toFa(state.recurring.length)})</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${state.recurring.map(r => `
+                <div class="os-sub p-3 flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium">${r.title}</div>
+                    <div class="text-xs text-muted">هر ${PERSIAN_WEEKDAYS[r.weekday]} • ${toFa(r.start_time)} تا ${toFa(r.end_time)}</div>
+                  </div>
+                  <button type="button" data-del-rec="${r.id}" class="text-xs text-muted hover:text-red-400">حذف</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCourses() {
+      const courses = getCourseListFromSchedule();
+      const today = getTehranNow().isoDate;
+
+      // Course Detail View
+      if (state.selectedCourseKey) {
+        const courseKey = state.selectedCourseKey;
+        const courseObj = courses.find(c => c.key === courseKey) || { key: courseKey, color: "#38bdf8", location: "", sessions: [] };
+        const bucket = ensureCourseBucket(courseKey);
+        const sortedExams = [...bucket.exams].sort((a, b) => a.date_iso.localeCompare(b.date_iso));
+
+        return `
+          <div class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button type="button" id="back-to-courses-btn" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i> بازگشت به همه دروس
+                </button>
+                <div>
+                  <h1 class="text-xl font-bold flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full inline-block" style="background:${courseObj.color}"></span>
+                    ${courseKey}
+                  </h1>
+                  <p class="text-xs text-muted mt-0.5">
+                    ${courseObj.sessions.length ? courseObj.sessions.map(s => `${PERSIAN_WEEKDAYS[s.weekday]} ${toFa(s.start_time)}-${toFa(s.end_time)}`).join(" • ") : "درس شخصی"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- Upcoming Exams Section -->
+              <div class="os-card p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-primary"></i>
+                    امتحانات پیش روی ${courseKey}
+                  </h2>
+                  <span class="text-xs text-muted">${toFa(sortedExams.length)} امتحان</span>
+                </div>
+
+                <form id="add-exam-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input id="exam-title-in" type="text" class="os-input sm:col-span-2" placeholder="عنوان امتحان (مثلاً: میان‌ترم فصل ۱ تا ۳)" required />
+                  <div>
+                    <label class="text-[11px] text-muted block mb-1">تاریخ امتحان</label>
+                    <input id="exam-date-in" type="date" class="os-input" value="${addDays(today, 7)}" required />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-muted block mb-1">ساعت</label>
+                    <input id="exam-time-in" type="time" class="os-input" value="09:00" />
+                  </div>
+                  <input id="exam-notes-in" type="text" class="os-input sm:col-span-2" placeholder="مباحث یا توضیحات (اختیاری)..." />
+                  <button type="submit" class="os-btn-primary py-2 px-3 rounded-lg text-xs font-medium sm:col-span-2">ثبت تاریخ امتحان</button>
+                </form>
+
+                <div class="space-y-2">
+                  ${sortedExams.length === 0 ? `<p class="text-xs text-muted text-center py-5">هنوز امتحانی برای این درس ثبت نشده است.</p>` : sortedExams.map(ex => {
+                    const diffDays = Math.round((new Date(ex.date_iso) - new Date(today)) / 86400000);
+                    const badgeTxt = diffDays < 0 ? "برگزار شده" : diffDays === 0 ? "امروز!" : `${toFa(diffDays)} روز مانده`;
+                    const badgeCol = diffDays <= 3 && diffDays >= 0 ? "var(--danger)" : "var(--primary)";
+                    return `
+                      <div class="os-sub p-3 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-sm font-medium">${ex.title}</span>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-os" style="color:${badgeCol}">${badgeTxt}</span>
+                            <button type="button" data-del-exam="${ex.id}" class="text-xs text-muted hover:text-red-400">حذف</button>
+                          </div>
+                        </div>
+                        <div class="text-xs text-muted">${fmtJalaliFull(ex.date_iso)}${ex.time ? " • ساعت " + toFa(ex.time) : ""}</div>
+                        ${ex.notes ? `<div class="text-[11px] text-muted pt-0.5">${ex.notes}</div>` : ""}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <!-- Course Resources & File Upload Section (PDF / Note Photos / Any File) -->
+              <div class="os-card p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-primary"></i>
+                    منابع، جزوه‌ها و عکس نوت‌ها
+                  </h2>
+                  <span class="text-xs text-muted">${toFa(bucket.resources.length)} فایل</span>
+                </div>
+
+                <form id="upload-resource-form" class="space-y-2.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="res-label-in" type="text" class="os-input" placeholder="عنوان منبع (مثلاً: جزوه جلسه ۴)" />
+                    <select id="res-cat-in" class="os-input">
+                      <option value="جزوه PDF">جزوه PDF</option>
+                      <option value="عکس نوت / تخته">عکس نوت / تخته</option>
+                      <option value="کتاب و رفرنس">کتاب و رفرنس</option>
+                      <option value="نمونه سوال">نمونه سوال</option>
+                      <option value="سایر فایل‌ها">سایر فایل‌ها</option>
+                    </select>
+                  </div>
+                  <label class="block w-full os-sub p-4 text-center cursor-pointer hover:opacity-90 transition" style="border-style:dashed;">
+                    <input id="res-file-in" type="file" class="hidden" accept=".pdf,image/*,.doc,.docx,.ppt,.pptx,.txt,.zip" multiple />
+                    <div class="flex flex-col items-center gap-1.5">
+                      <i data-lucide="upload-cloud" class="w-6 h-6 text-primary"></i>
+                      <span class="text-xs font-medium">انتخاب و آپلود PDF، عکس نوت یا فایل درسی</span>
+                      <span id="res-file-picked" class="text-[11px] text-muted">فایل‌ها به‌صورت ماندگار در حافظه دستگاه ذخیره می‌شوند</span>
+                    </div>
+                  </label>
+                  <button type="submit" class="os-btn-primary w-full py-2 px-3 rounded-lg text-xs font-medium">ذخیره و افزودن به منابع درس</button>
+                </form>
+
+                <div class="space-y-2">
+                  ${bucket.resources.length === 0 ? `<p class="text-xs text-muted text-center py-5">هنوز منبعی آپلود نشده است. PDF یا عکس جزوه‌تان را بالا انتخاب کنید.</p>` : bucket.resources.map(res => {
+                    const isImg = (res.mime || "").startsWith("image/");
+                    const isPdf = (res.mime || "").includes("pdf") || (res.fileName || "").toLowerCase().endsWith(".pdf");
+                    return `
+                      <div class="os-sub p-3 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <div class="w-9 h-9 rounded-lg os-btn-ghost flex items-center justify-center shrink-0">
+                            <i data-lucide="${isImg ? "image" : isPdf ? "file-text" : "paperclip"}" class="w-4 h-4 text-primary"></i>
+                          </div>
+                          <div class="min-w-0">
+                            <div class="text-sm font-medium truncate">${res.title}</div>
+                            <div class="text-[11px] text-muted truncate">${res.category} • ${formatFileSize(res.size)} • ${res.uploadedAt}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" data-preview-res="${res.id}" class="os-btn-primary px-2.5 py-1 rounded-md text-[11px]">مشاهده</button>
+                          <button type="button" data-del-res="${res.id}" class="text-xs text-muted hover:text-red-400 px-1">حذف</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Main Study Courses Grid (Auto-synced from Weekly Recurring Schedule)
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h1 class="text-xl font-bold flex items-center gap-2">
+                <i data-lucide="book-open" class="w-5 h-5 text-primary"></i>
+                داشبورد مطالعه دروس
+              </h1>
+              <p class="text-xs text-muted mt-0.5">هر درسی که به «برنامه ثابت هفتگی» اضافه شود به‌صورت خودکار اینجا ظاهر می‌شود. برای دیدن منابع و امتحانات روی هر درس کلیک کنید.</p>
+            </div>
+            <button type="button" data-nav="calendar" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs shrink-0">+ افزودن درس در برنامه هفتگی</button>
+          </div>
+
+          ${courses.length === 0 ? `
+            <div class="os-card p-8 text-center space-y-2">
+              <p class="text-sm font-medium">هنوز درسی در برنامه هفتگی ثبت نشده است.</p>
+              <p class="text-xs text-muted">از بخش «تقویم و برنامه» یک برنامه ثابت هفتگی بسازید تا داشبورد آن درس خودکار ساخته شود.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${courses.map(c => {
+                const bucket = ensureCourseBucket(c.key);
+                const upcomingExams = bucket.exams.filter(e => e.date_iso >= today).sort((a, b) => a.date_iso.localeCompare(b.date_iso));
+                const nextExam = upcomingExams[0];
+                const daysLeft = nextExam ? Math.round((new Date(nextExam.date_iso) - new Date(today)) / 86400000) : null;
+                return `
+                  <button type="button" data-open-course="${c.key}" class="os-card p-4 text-right space-y-3 hover:opacity-95 transition flex flex-col justify-between" style="border-top: 3px solid ${c.color};">
+                    <div class="space-y-1.5 w-full">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-base font-bold truncate">${c.key}</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md os-sub text-primary shrink-0">ورود به درس ←</span>
+                      </div>
+                      <div class="text-xs text-muted">
+                        ${c.sessions.map(s => `هر ${PERSIAN_WEEKDAYS[s.weekday]} (${toFa(s.start_time)} تا ${toFa(s.end_time)})`).join(" • ")}
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-os w-full text-xs">
+                      <div class="os-sub p-2">
+                        <div class="text-[10px] text-muted">امتحان پیش رو</div>
+                        <div class="font-semibold mt-0.5 truncate" style="color:${daysLeft !== null && daysLeft <= 3 ? "var(--danger)" : "var(--fg)"}">
+                          ${nextExam ? `${toFa(daysLeft)} روز دیگر (${fmtJalaliShort(nextExam.date_iso)})` : "ثبت نشده"}
+                        </div>
+                      </div>
+                      <div class="os-sub p-2">
+                        <div class="text-[10px] text-muted">منابع و جزوه‌ها</div>
+                        <div class="font-semibold mt-0.5 text-primary">${toFa(bucket.resources.length)} فایل</div>
+                      </div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderTasks() {
+      const activeTasks = state.tasks.filter(t => t.status !== "completed");
+      const completedTasks = state.tasks.filter(t => t.status === "completed");
+      const showActive = state.taskFilter !== "completed";
+      const showCompleted = state.taskFilter !== "active_only";
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h1 class="text-xl font-bold">وظایف و پروژه‌ها</h1>
+            <div class="flex p-1 rounded-lg border border-os text-xs" style="background:var(--card);">
+              <button type="button" data-task-filter="active" class="px-3 py-1 rounded-md ${state.taskFilter === "active" ? "os-btn-primary" : "text-muted"}">نمای کامل (${toFa(activeTasks.length)} فعال)</button>
+              <button type="button" data-task-filter="completed" class="px-3 py-1 rounded-md ${state.taskFilter === "completed" ? "os-btn-primary" : "text-muted"}">انجام‌شده‌ها (${toFa(completedTasks.length)})</button>
+              <button type="button" data-task-filter="active_only" class="px-3 py-1 rounded-md ${state.taskFilter === "active_only" ? "os-btn-primary" : "text-muted"}">فقط باقی‌مانده</button>
+            </div>
+          </div>
+
+          <div class="os-card p-4 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-sm font-semibold">پروژه‌ها</h2>
+              <form id="add-proj-form" class="flex gap-2">
+                <input id="proj-name-input" type="text" class="os-input w-44" placeholder="نام پروژه جدید..." required />
+                <button type="submit" class="os-btn-primary px-3 py-1.5 rounded-lg text-xs">افزودن</button>
+              </form>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${state.projects.map(p => {
+                const pt = state.tasks.filter(t => t.project_id === p.id);
+                const dn = pt.filter(t => t.status === "completed").length;
+                const pct = pt.length ? Math.round((dn / pt.length) * 100) : 0;
+                return `
+                  <div class="os-sub p-3 space-y-2">
+                    <div class="flex items-center justify-between text-sm font-semibold">
+                      <span>${p.name}</span><span class="text-xs text-primary">${toFa(pct)}٪</span>
+                    </div>
+                    <div class="h-1.5 rounded-full overflow-hidden" style="background:var(--bg);"><div class="h-full" style="width:${pct}%;background:var(--primary);"></div></div>
+                    <div class="text-[11px] text-muted">${toFa(dn)} از ${toFa(pt.length)} کار انجام شده</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="os-card p-4">
+            <form id="add-task-form" class="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+              <input id="task-title-input" type="text" class="os-input md:col-span-2" placeholder="عنوان کار جدید..." required />
+              <select id="task-prio-input" class="os-input">
+                <option value="low">اولویت: کم</option>
+                <option value="medium" selected>اولویت: متوسط</option>
+                <option value="high">اولویت: بالا</option>
+                <option value="urgent">اولویت: فوری</option>
+              </select>
+              <select id="task-proj-input" class="os-input">
+                <option value="">بدون پروژه</option>
+                ${state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join("")}
+              </select>
+              <button type="submit" class="os-btn-primary py-2 px-3 rounded-lg text-xs font-medium">افزودن کار</button>
+            </form>
+          </div>
+
+          ${showActive ? `
+            <div class="os-card p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold">کارهای در جریان (${toFa(activeTasks.length)})</h2>
+                <span class="text-[11px] text-muted">برای تکمیل، روی دایره کنار هر کار کلیک کنید</span>
+              </div>
+              ${activeTasks.length === 0 ? `<p class="text-xs text-muted text-center py-5">همه کارها انجام شده‌اند! 🎉</p>` : activeTasks.map(t => `
+                <div class="os-sub p-3 flex items-center justify-between gap-2">
+                  <button type="button" data-toggle-task="${t.id}" class="flex items-center gap-2.5 text-right min-w-0 flex-1">
+                    <span class="w-5 h-5 rounded-full border-2 border-os flex items-center justify-center shrink-0 hover:border-emerald-400 transition"></span>
+                    <span class="text-sm font-medium truncate">${t.title}</span>
+                  </button>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${t.due_date ? `<span class="text-[11px] text-muted">${fmtJalaliShort(t.due_date)}</span>` : ""}
+                    <button type="button" data-del-task="${t.id}" class="text-xs text-muted hover:text-red-400">حذف</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          ${showCompleted ? `
+            <div class="os-card p-4 space-y-2.5" style="border-color: rgba(16, 185, 129, 0.35);">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold flex items-center gap-2" style="color:var(--success)">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  انجام‌شده‌ها — مرور آخر هفته (${toFa(completedTasks.length)})
+                </h2>
+                <span class="text-[11px] text-muted">با تیک سبز ذخیره می‌مانند</span>
+              </div>
+              ${completedTasks.length === 0 ? `<p class="text-xs text-muted text-center py-4">هنوز کاری تیک نخورده است.</p>` : completedTasks.map(t => `
+                <div class="os-sub p-3 flex items-center justify-between gap-2" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.25);">
+                  <button type="button" data-toggle-task="${t.id}" class="flex items-center gap-2.5 text-right min-w-0 flex-1" title="کلیک برای بازگردانی به در جریان">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-white" style="background:var(--success);">
+                      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    </span>
+                    <span class="text-sm truncate line-through opacity-80">${t.title}</span>
+                  </button>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${t.completed_at ? `<span class="text-[11px]" style="color:var(--success)">✓ ${t.completed_at}</span>` : ""}
+                    <button type="button" data-del-task="${t.id}" class="text-xs text-muted hover:text-red-400">حذف</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderDates() {
+      return `
+        <div class="space-y-5">
+          <h1 class="text-xl font-bold">تاریخ‌های مهم و مناسبت‌ها</h1>
+          <div class="os-card p-4 space-y-4">
+            <h2 class="text-sm font-semibold">تاریخ‌های شخصی (تولد، سالگرد، ددلاین)</h2>
+            <form id="add-date-form" class="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+              <input id="date-title-in" type="text" class="os-input md:col-span-2" placeholder="مثلاً: تولد دوست" required />
+              <input id="date-day-in" type="number" min="1" max="31" value="25" class="os-input" placeholder="روز" />
+              <select id="date-month-in" class="os-input">
+                ${JALALI_MONTHS.map((m, i) => `<option value="${i + 1}" ${i === 8 ? "selected" : ""}>${m}</option>`).join("")}
+              </select>
+              <button type="submit" class="os-btn-primary py-2 px-3 rounded-lg text-xs font-medium">ثبت تاریخ</button>
+            </form>
+            <div class="space-y-2">
+              ${state.importantDates.map(d => `
+                <div class="os-sub p-3 flex items-center justify-between text-sm">
+                  <div>
+                    <div class="font-medium">${d.title}</div>
+                    <div class="text-xs text-muted">${toFa(d.day)} ${d.calendar_type === "jalali" ? JALALI_MONTHS[d.month - 1] : "/" + toFa(d.month)} • یادآوری ${d.reminder_days_before.map(toFa).join(" و ")} روز قبل</div>
+                  </div>
+                  <button type="button" data-del-date="${d.id}" class="text-xs text-muted hover:text-red-400">حذف</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="os-card p-4 space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-sm font-semibold">تعطیلات رسمی ایران و مناسبت‌ها</h2>
+              <div class="flex gap-1.5 text-xs">
+                ${[["official_iran","تعطیلات رسمی"],["cultural_iran","فرهنگی و ملی"],["international","جهانی"]].map(([k, lbl]) => `
+                  <button type="button" data-toggle-hcat="${k}" class="px-2.5 py-1 rounded-lg ${state.holidayCats.includes(k) ? "os-btn-primary" : "os-btn-ghost"}">${lbl}</button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              ${PUBLIC_OCCASIONS.filter(o => state.holidayCats.includes(o.cat)).map(o => `
+                <div class="os-sub p-3 flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-medium">${o.title}</div>
+                    <div class="text-[11px] text-muted">${o.desc}</div>
+                  </div>
+                  <span class="text-xs font-semibold shrink-0" style="color:${o.holiday ? "var(--danger)" : "var(--primary)"}">
+                    ${toFa(o.d)} ${o.cal === "jalali" ? JALALI_MONTHS[o.m - 1] : "/" + toFa(o.m)}
+                  </span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeather() {
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold">آب‌وهوای تهران</h1>
+              <p class="text-xs text-muted mt-0.5">${weatherData ? "آخرین بروزرسانی: " + weatherData.updatedAt + " (Open-Meteo)" : "در حال دریافت..."}</p>
+            </div>
+            <button type="button" id="refresh-weather-btn" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs">بروزرسانی</button>
+          </div>
+          ${weatherError ? `<div class="os-card p-4 text-xs" style="color:var(--danger)">${weatherError}</div>` : ""}
+          ${weatherData ? `
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div class="os-card p-4"><div class="text-xs text-muted">دمای فعلی</div><div class="text-3xl font-bold mt-1">${toFa(Math.round(weatherData.current.temp))}°C</div><div class="text-xs text-primary mt-1">${weatherData.current.cond}</div></div>
+              <div class="os-card p-4"><div class="text-xs text-muted">دمای محسوس</div><div class="text-2xl font-bold mt-1">${toFa(Math.round(weatherData.current.feels))}°C</div></div>
+              <div class="os-card p-4"><div class="text-xs text-muted">رطوبت</div><div class="text-2xl font-bold mt-1">${toFa(weatherData.current.humidity)}٪</div></div>
+              <div class="os-card p-4"><div class="text-xs text-muted">سرعت باد</div><div class="text-2xl font-bold mt-1">${toFa(Math.round(weatherData.current.wind))} km/h</div></div>
+            </div>
+            <div class="os-card p-4 space-y-3">
+              <h2 class="text-sm font-semibold">پیش‌بینی فردا (${fmtJalaliShort(weatherData.tomorrow.date)}) — احتمال بارش: ${toFa(weatherData.tomorrow.prob)}٪</h2>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                ${[["صبح", weatherData.tomorrow.morning],["بعدازظهر", weatherData.tomorrow.afternoon],["عصر", weatherData.tomorrow.evening],["شب", weatherData.tomorrow.night]].map(([lbl, p]) => `
+                  <div class="os-sub p-3 space-y-1">
+                    <div class="text-xs font-semibold">${lbl}</div>
+                    <div class="text-lg font-bold">${p.temp !== null ? toFa(p.temp) + "°" : "—"}</div>
+                    <div class="text-xs text-muted">${p.cond}</div>
+                    <div class="text-[11px] text-primary">بارش: ${p.prob !== null ? toFa(p.prob) + "٪" : "—"}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="os-card p-4 space-y-2">
+              <h2 class="text-sm font-semibold">پیش‌بینی ۷ روز آینده</h2>
+              ${weatherData.daily.map(d => `
+                <div class="flex items-center justify-between text-xs py-2 border-b border-os last:border-0">
+                  <span class="font-medium w-24">${fmtJalaliShort(d.date)}</span>
+                  <span class="text-muted flex-1">${d.cond}</span>
+                  <span class="text-primary w-20 text-center">بارش ${toFa(d.prob)}٪</span>
+                  <span class="font-semibold">${toFa(Math.round(d.min))}° / ${toFa(Math.round(d.max))}°</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-xl font-bold">تاریخچه عملیات دستیار و بازگشت امن (Undo)</h1>
+            <p class="text-xs text-muted mt-0.5">پیش از بازگردانی هر تغییر، بررسی می‌شود که رکورد بعداً تغییر نکرده باشد.</p>
+          </div>
+          <div class="os-card p-4 space-y-2.5">
+            ${state.activityLogs.length === 0 ? `<p class="text-xs text-muted text-center py-6">هنوز عملیاتی توسط دستیار ثبت نشده است. از چت دستیار یک دستور بفرستید تا اینجا ثبت شود.</p>` : state.activityLogs.map(l => `
+              <div class="os-sub p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="font-semibold text-primary">${l.action_type}</span>
+                    <span class="text-muted">${l.status === "undone" ? "بازگردانی شده" : "اجرا شده"}</span>
+                    <span class="text-muted">• ${l.created_at}</span>
+                  </div>
+                  <div class="text-xs">درخواست: «${l.user_request}»</div>
+                </div>
+                ${l.status === "executed" ? `<button type="button" data-undo-log="${l.id}" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs shrink-0">بازگردانی (Undo)</button>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="space-y-5 max-w-3xl">
+          <h1 class="text-xl font-bold">تنظیمات ظاهر، هوش مصنوعی و اتصال به دیتابیس</h1>
+
+          <div class="os-card p-4 space-y-3">
+            <h2 class="text-sm font-semibold">انتخاب تم (زمستان و شب یلدا)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" data-set-theme="winter-light" class="os-sub p-3.5 text-right space-y-1">
+                <div class="font-semibold text-sm">زمستان روشن</div>
+                <div class="text-xs text-muted">سفید برفی و آبی یخی ملایم</div>
+              </button>
+              <button type="button" data-set-theme="winter-dark" class="os-sub p-3.5 text-right space-y-1">
+                <div class="font-semibold text-sm">زمستان شبانه</div>
+                <div class="text-xs text-muted">سرمه‌ای یخی عمیق</div>
+              </button>
+              <button type="button" data-set-theme="yalda-night" class="os-sub p-3.5 text-right space-y-1">
+                <div class="font-semibold text-sm">حالت شب یلدا</div>
+                <div class="text-xs text-muted">اناری، مخملی و طلایی شمع</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="os-card p-4 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h2 class="text-sm font-semibold">اتصال به دیتابیس Supabase و هوش مصنوعی</h2>
+              <span class="text-[11px] px-2.5 py-1 rounded-md os-sub text-muted">شناسه ردیف فعال: <strong class="text-primary" dir="ltr">${escHtml(getActiveSyncRowId())}</strong></span>
+            </div>
+            <p class="text-xs text-muted">اطلاعات شما به‌صورت خودکار در حافظه مرورگر ذخیره می‌شود و با اتصال به Supabase بین دستگاه‌ها و ربات تلگرام همگام‌سازی می‌گردد.</p>
+
+            <form id="integrations-form" class="space-y-4">
+              <div class="os-sub p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold">۱. تنظیمات دیتابیس Supabase</span>
+                  <span class="text-[11px] text-primary">${escHtml(dbSyncStatus)}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="text-xs text-muted block mb-1">Supabase Project URL</label>
+                    <input id="int-sb-url" type="url" dir="ltr" class="os-input" value="${escHtml(state.integrations.supabaseUrl)}" placeholder="https://xxxx.supabase.co" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted block mb-1">شناسه ردیف همگام‌سازی (اختیاری)</label>
+                    <input id="int-sb-rowid" type="text" dir="ltr" class="os-input" value="${escHtml(state.integrations.syncRowId || "")}" placeholder="خالی = خودکار (تلگرام یا main)" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs text-muted block mb-1">Supabase Anon / Publishable Key</label>
+                  <input id="int-sb-key" type="password" dir="ltr" class="os-input" value="${escHtml(state.integrations.supabaseAnonKey)}" placeholder="eyJhbGci... یا sb_publishable_..." />
+                </div>
+                ${dbFullLastError ? `<div class="p-2.5 rounded-lg text-[11px] break-words leading-relaxed" style="background:rgba(225,29,72,0.12);color:var(--danger);border:1px solid rgba(225,29,72,0.3);">${escHtml(dbFullLastError)}</div>` : ""}
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="pull-now-btn" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs">تست و دریافت از Supabase</button>
+                  <button type="button" id="sync-now-btn" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs">ذخیره (ارسال) به Supabase</button>
+                  <button type="button" id="copy-sql-btn" class="os-btn-ghost px-3 py-1.5 rounded-lg text-xs">کپی کد SQL ساخت جدول</button>
+                </div>
+                <details class="text-[11px] text-muted">
+                  <summary class="cursor-pointer hover:opacity-90">مشاهده کد SQL جدول personal_os_data (برای اجرای یک‌باره در Supabase SQL Editor)</summary>
+                  <pre dir="ltr" class="mt-2 p-2.5 rounded-lg overflow-x-auto text-[11px] border border-os" style="background:var(--bg);">${escHtml(SUPABASE_SETUP_SQL)}</pre>
+                </details>
+              </div>
+
+              <div class="os-sub p-3.5 space-y-3">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="text-xs font-semibold">۲. تنظیمات هوش مصنوعی</span>
+                  <span class="text-[11px] text-primary">${escHtml(aiLastStatus || (resolveActiveAiConfig().mode !== "none" ? "آماده تست" : "کلید وارد نشده"))}</span>
+                </div>
+                <div>
+                  <label class="text-xs text-muted block mb-1">سرویس‌دهنده فعال هوش مصنوعی</label>
+                  <select id="int-ai-provider" class="os-input">
+                    <option value="gemini" ${state.integrations.aiProvider === "gemini" ? "selected" : ""}>Google Gemini مستقیم (AI Studio / Vertex)</option>
+                    <option value="openai_compat" ${state.integrations.aiProvider === "openai_compat" ? "selected" : ""}>سرویس سازگار با OpenAI (AvalAI بدون فیلترشکن / OpenRouter / لیارا AI)</option>
+                  </select>
+                </div>
+
+                <div id="gemini-fields-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${state.integrations.aiProvider === "openai_compat" ? "opacity-55" : ""}">
+                  <div>
+                    <label class="text-xs text-muted block mb-1">Google Gemini API Key</label>
+                    <input id="int-gem-key" type="password" dir="ltr" class="os-input" value="${escHtml(state.integrations.geminiApiKey)}" placeholder="AIza... یا AQ..." />
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted block mb-1">مدل Gemini</label>
+                    <select id="int-gem-model" class="os-input" dir="ltr">
+                      <option value="gemini-2.5-flash" ${state.integrations.geminiModel === "gemini-2.5-flash" ? "selected" : ""}>gemini-2.5-flash (پیشنهادی و پایدار)</option>
+                      <option value="gemini-2.5-pro" ${state.integrations.geminiModel === "gemini-2.5-pro" ? "selected" : ""}>gemini-2.5-pro (قدرتمندترین)</option>
+                      <option value="gemini-2.0-flash" ${state.integrations.geminiModel === "gemini-2.0-flash" ? "selected" : ""}>gemini-2.0-flash</option>
+                      <option value="gemini-3-flash-preview" ${state.integrations.geminiModel === "gemini-3-flash-preview" ? "selected" : ""}>gemini-3-flash-preview</option>
+                      <option value="gemini-flash-latest" ${state.integrations.geminiModel === "gemini-flash-latest" ? "selected" : ""}>gemini-flash-latest</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="openai-fields-box" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${state.integrations.aiProvider === "gemini" ? "opacity-55" : ""}">
+                  <div>
+                    <label class="text-xs text-muted block mb-1">Base URL (AvalAI / OpenRouter)</label>
+                    <input id="int-oai-url" type="url" dir="ltr" class="os-input" value="${escHtml(state.integrations.openaiBaseUrl)}" placeholder="https://api.avalai.ir/v1" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted block mb-1">کلید API (AvalAI / OpenRouter)</label>
+                    <input id="int-oai-key" type="password" dir="ltr" class="os-input" value="${escHtml(state.integrations.openaiApiKey)}" placeholder="aa-... یا sk-or-..." />
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted block mb-1">نام مدل (مثلاً gpt-4o-mini / gemini-2.5-flash)</label>
+                    <input id="int-oai-model" type="text" dir="ltr" class="os-input" value="${escHtml(state.integrations.openaiModel)}" placeholder="gpt-4o-mini" />
+                  </div>
+                </div>
+
+                ${aiFullLastError ? `<div class="p-2.5 rounded-lg text-[11px] break-words leading-relaxed" dir="auto" style="background:rgba(225,29,72,0.12);color:var(--danger);border:1px solid rgba(225,29,72,0.3);">خطای اتصال AI: ${escHtml(aiFullLastError)}</div>` : ""}
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="os-btn-primary px-4 py-2 rounded-lg text-xs font-medium">ذخیره تنظیمات اتصال</button>
+                <button type="button" id="test-ai-btn" class="os-btn-ghost px-4 py-2 rounded-lg text-xs">تست اتصال هوش مصنوعی</button>
+                <button type="button" id="export-json-btn" class="os-btn-ghost px-4 py-2 rounded-lg text-xs">خروجی JSON</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChat() {
+      const box = document.getElementById("ai-messages");
+      box.innerHTML = state.chatMessages.map(m => `
+        <div class="flex ${m.role === "user" ? "justify-start" : "justify-end"}">
+          <div class="max-w-[88%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${m.role === "user" ? "os-btn-primary" : "os-sub"}">${escHtml(m.content)}</div>
+        </div>
+      `).join("") + (isAiThinking ? `
+        <div class="flex justify-end">
+          <div class="max-w-[88%] rounded-xl px-3.5 py-2.5 text-xs text-muted os-sub animate-pulse">در حال پردازش پاسخ...</div>
+        </div>
+      ` : "");
+      box.scrollTop = box.scrollHeight;
+
+      const sug = document.getElementById("ai-suggestions");
+      sug.innerHTML = [
+        "فردا چه برنامه‌ای دارم؟",
+        "فردا ساعت ۱۴ جلسه تیم",
+        "کلاس ریاضی این هفته رو کنسل کن",
+        "تولد دوستم ۲۵ آذر سه روز قبل یادم بنداز",
+        "فردا دو ساعت زمان خالی پیدا کن"
+      ].map(s => `<button type="button" data-ai-prompt="${s}" class="text-[11px] os-btn-ghost px-2 py-1 rounded-md">${s}</button>`).join("");
+    }
+
+    function render() {
+      applyTheme();
+      renderNav();
+      const main = document.getElementById("main-content");
+      if (state.activePage === "dashboard") main.innerHTML = renderDashboard();
+      else if (state.activePage === "calendar") main.innerHTML = renderCalendar();
+      else if (state.activePage === "courses") main.innerHTML = renderCourses();
+      else if (state.activePage === "tasks") main.innerHTML = renderTasks();
+      else if (state.activePage === "dates") main.innerHTML = renderDates();
+      else if (state.activePage === "weather") main.innerHTML = renderWeather();
+      else if (state.activePage === "history") main.innerHTML = renderHistory();
+      else if (state.activePage === "settings") main.innerHTML = renderSettings();
+      renderChat();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. EVENT DELEGATION & FORM HANDLERS
+    // =========================================================================
+    document.addEventListener("click", async (e) => {
+      const navBtn = e.target.closest("[data-nav]");
+      if (navBtn) {
+        state.activePage = navBtn.getAttribute("data-nav");
+        state.selectedCourseKey = null;
+        document.getElementById("mobile-nav-drawer").classList.add("hidden");
+        saveState();
+        render();
+        return;
+      }
+
+      const openCourse = e.target.closest("[data-open-course]");
+      if (openCourse) {
+        state.selectedCourseKey = openCourse.getAttribute("data-open-course");
+        render();
+        return;
+      }
+
+      if (e.target.closest("#back-to-courses-btn")) {
+        state.selectedCourseKey = null;
+        render();
+        return;
+      }
+
+      const delExam = e.target.closest("[data-del-exam]");
+      if (delExam && state.selectedCourseKey) {
+        const bucket = ensureCourseBucket(state.selectedCourseKey);
+        bucket.exams = bucket.exams.filter(ex => ex.id !== delExam.getAttribute("data-del-exam"));
+        saveState();
+        toast("امتحان حذف شد.", "info");
+        render();
+        return;
+      }
+
+      const delRes = e.target.closest("[data-del-res]");
+      if (delRes && state.selectedCourseKey) {
+        const resId = delRes.getAttribute("data-del-res");
+        const bucket = ensureCourseBucket(state.selectedCourseKey);
+        bucket.resources = bucket.resources.filter(r => r.id !== resId);
+        await deleteFileBlob(resId);
+        saveState();
+        toast("منبع از درس حذف شد.", "info");
+        render();
+        return;
+      }
+
+      const previewRes = e.target.closest("[data-preview-res]");
+      if (previewRes && state.selectedCourseKey) {
+        const resId = previewRes.getAttribute("data-preview-res");
+        const bucket = ensureCourseBucket(state.selectedCourseKey);
+        const meta = bucket.resources.find(r => r.id === resId);
+        if (!meta) return;
+        const blob = await loadFileBlob(resId);
+        if (!blob) {
+          toast("فایل روی این دستگاه پیدا نشد (فایل‌های حجیم در حافظه محلی مرورگر ذخیره می‌شوند).", "error");
+          return;
+        }
+        const objUrl = URL.createObjectURL(blob);
+        document.getElementById("preview-modal-title").textContent = meta.title;
+        const dl = document.getElementById("preview-download-link");
+        dl.href = objUrl;
+        dl.download = meta.fileName || meta.title;
+        const body = document.getElementById("preview-modal-body");
+        if ((meta.mime || "").startsWith("image/")) {
+          body.innerHTML = `<img src="${objUrl}" alt="${meta.title}" class="max-w-full max-h-[72vh] rounded-lg object-contain" />`;
+        } else if ((meta.mime || "").includes("pdf") || (meta.fileName || "").toLowerCase().endsWith(".pdf")) {
+          body.innerHTML = `<iframe src="${objUrl}" class="w-full h-[72vh] rounded-lg border border-os bg-white"></iframe>`;
+        } else {
+          body.innerHTML = `<div class="text-center space-y-2 p-6"><p class="text-sm font-medium">${meta.fileName}</p><p class="text-xs text-muted">برای باز کردن این فرمت روی دکمه «دانلود فایل» بالا کلیک کنید.</p></div>`;
+        }
+        document.getElementById("preview-modal").classList.remove("hidden");
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      if (e.target.closest("#close-preview-modal")) {
+        document.getElementById("preview-modal").classList.add("hidden");
+        document.getElementById("preview-modal-body").innerHTML = "";
+        return;
+      }
+
+      const themeBtn = e.target.closest("[data-set-theme]");
+      if (themeBtn) {
+        state.theme = themeBtn.getAttribute("data-set-theme");
+        saveState();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#snow-toggle-btn")) {
+        state.snowfall = !state.snowfall;
+        saveState();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#mobile-theme-cycle")) {
+        const order = ["winter-dark", "yalda-night", "winter-light"];
+        state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+        saveState();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#mobile-menu-btn")) {
+        document.getElementById("mobile-nav-drawer").classList.toggle("hidden");
+        return;
+      }
+
+      if (e.target.closest("#open-ai-fab") || e.target.closest("#mobile-ai-btn") || e.target.closest("#dash-open-ai")) {
+        document.getElementById("ai-drawer").classList.remove("hidden");
+        renderChat();
+        return;
+      }
+
+      if (e.target.closest("#close-ai-btn")) {
+        document.getElementById("ai-drawer").classList.add("hidden");
+        return;
+      }
+
+      const aiPrompt = e.target.closest("[data-ai-prompt]");
+      if (aiPrompt) {
+        if (isAiThinking) return;
+        const text = aiPrompt.getAttribute("data-ai-prompt");
+        isAiThinking = true;
+        state.chatMessages.push({ role: "user", content: text });
+        renderChat();
+        try {
+          const reply = await processAiCommand(text);
+          state.chatMessages.push({ role: "assistant", content: reply });
+        } finally {
+          isAiThinking = false;
+        }
+        saveState();
+        render();
+        return;
+      }
+
+      const toggleTask = e.target.closest("[data-toggle-task]");
+      if (toggleTask) {
+        const id = toggleTask.getAttribute("data-toggle-task");
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          const isNowDone = t.status !== "completed";
+          t.status = isNowDone ? "completed" : "pending";
+          t.completed_at = isNowDone ? fmtJalaliShort(getTehranNow().isoDate) : null;
+          saveState();
+          toast(isNowDone ? `✓ «${t.title}» به لیست انجام‌شده‌ها منتقل شد.` : `«${t.title}» به کارهای در جریان برگشت.`, isNowDone ? "success" : "info");
+          render();
+        }
+        return;
+      }
+
+      const delTask = e.target.closest("[data-del-task]");
+      if (delTask) {
+        state.tasks = state.tasks.filter(x => x.id !== delTask.getAttribute("data-del-task"));
+        saveState();
+        render();
+        return;
+      }
+
+      const taskFilter = e.target.closest("[data-task-filter]");
+      if (taskFilter) {
+        state.taskFilter = taskFilter.getAttribute("data-task-filter");
+        render();
+        return;
+      }
+
+      const calView = e.target.closest("[data-cal-view]");
+      if (calView) {
+        state.calendarView = calView.getAttribute("data-cal-view");
+        render();
+        return;
+      }
+
+      const calShift = e.target.closest("[data-cal-shift]");
+      if (calShift) {
+        state.calendarAnchor = addDays(state.calendarAnchor, Number(calShift.getAttribute("data-cal-shift")));
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-cal-today]")) {
+        state.calendarAnchor = getTehranNow().isoDate;
+        render();
+        return;
+      }
+
+      const cancelOcc = e.target.closest("[data-cancel-occ]");
+      if (cancelOcc) {
+        const [recId, origDate] = cancelOcc.getAttribute("data-cancel-occ").split("|");
+        const ov = { id: "ov-" + Date.now(), recurring_schedule_id: recId, original_date: origDate, override_type: "cancelled", reason: "لغو موقت از تقویم" };
+        state.overrides.push(ov);
+        recordActivity("لغو موقت از تقویم", "cancel_event_occurrence", "overrides", ov.id, null, ov);
+        saveState();
+        toast("فقط همین جلسه لغو شد؛ برنامه هفتگی ثابت ماند.", "success");
+        render();
+        return;
+      }
+
+      const delRec = e.target.closest("[data-del-rec]");
+      if (delRec) {
+        state.recurring = state.recurring.filter(r => r.id !== delRec.getAttribute("data-del-rec"));
+        saveState();
+        render();
+        return;
+      }
+
+      const delDate = e.target.closest("[data-del-date]");
+      if (delDate) {
+        state.importantDates = state.importantDates.filter(d => d.id !== delDate.getAttribute("data-del-date"));
+        saveState();
+        render();
+        return;
+      }
+
+      const hcat = e.target.closest("[data-toggle-hcat]");
+      if (hcat) {
+        const k = hcat.getAttribute("data-toggle-hcat");
+        state.holidayCats = state.holidayCats.includes(k) ? state.holidayCats.filter(x => x !== k) : [...state.holidayCats, k];
+        saveState();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#refresh-weather-btn")) {
+        fetchTehranWeather();
+        return;
+      }
+
+      const undoBtn = e.target.closest("[data-undo-log]");
+      if (undoBtn) {
+        undoActivity(undoBtn.getAttribute("data-undo-log"));
+        return;
+      }
+
+      const syncFormInputsToState = () => {
+        const sbUrl = document.getElementById("int-sb-url");
+        if (!sbUrl) return;
+        state.integrations.supabaseUrl = sbUrl.value.trim();
+        state.integrations.supabaseAnonKey = (document.getElementById("int-sb-key")?.value || "").trim();
+        state.integrations.syncRowId = (document.getElementById("int-sb-rowid")?.value || "").trim();
+        state.integrations.aiProvider = document.getElementById("int-ai-provider")?.value || "gemini";
+        state.integrations.geminiApiKey = (document.getElementById("int-gem-key")?.value || "").trim();
+        state.integrations.geminiModel = document.getElementById("int-gem-model")?.value || "gemini-2.5-flash";
+        state.integrations.openaiBaseUrl = (document.getElementById("int-oai-url")?.value || "").trim();
+        state.integrations.openaiApiKey = (document.getElementById("int-oai-key")?.value || "").trim();
+        state.integrations.openaiModel = (document.getElementById("int-oai-model")?.value || "").trim();
+        workingGeminiRoute = null;
+        saveState(true);
+      };
+
+      if (e.target.closest("#test-ai-btn")) {
+        syncFormInputsToState();
+        toast("در حال تست اتصال به هوش مصنوعی...", "info");
+        const res = await testAiConnection();
+        toast(res.ok ? res.message : "اتصال ناموفق بود؛ جزئیات خطا در کادر قرمز نمایش داده شد.", res.ok ? "success" : "error");
+        render();
+        return;
+      }
+
+      if (e.target.closest("#pull-now-btn")) {
+        syncFormInputsToState();
+        await pullFromSupabase(false);
+        return;
+      }
+
+      if (e.target.closest("#sync-now-btn")) {
+        syncFormInputsToState();
+        await pushToSupabase(false);
+        return;
+      }
+
+      if (e.target.closest("#copy-sql-btn")) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = SUPABASE_SETUP_SQL;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          toast("کد SQL ساخت جدول personal_os_data کپی شد.", "success");
+        } catch {
+          toast("کپی خودکار انجام نشد؛ کد را از بخش زیر کپی کنید.", "error");
+        }
+        return;
+      }
+
+      if (e.target.closest("#export-json-btn")) {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "personal-os-backup.json";
+        a.click();
+        toast("فایل پشتیبان JSON دانلود شد.", "success");
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "res-file-in") {
+        const files = e.target.files;
+        const lbl = document.getElementById("res-file-picked");
+        if (lbl && files && files.length > 0) {
+          lbl.textContent = files.length === 1 ? `انتخاب شد: ${files[0].name}` : `${toFa(files.length)} فایل انتخاب شد`;
+        }
+      } else if (e.target.id === "int-ai-provider") {
+        const prov = e.target.value;
+        document.getElementById("gemini-fields-box")?.classList.toggle("opacity-55", prov === "openai_compat");
+        document.getElementById("openai-fields-box")?.classList.toggle("opacity-55", prov === "gemini");
+      }
+    });
+
+    document.addEventListener("submit", async (e) => {
+      if (e.target.id === "add-exam-form" && state.selectedCourseKey) {
+        e.preventDefault();
+        const title = document.getElementById("exam-title-in").value.trim();
+        const date_iso = document.getElementById("exam-date-in").value;
+        const time = document.getElementById("exam-time-in").value;
+        const notes = document.getElementById("exam-notes-in").value.trim();
+        if (!title || !date_iso) return;
+        const bucket = ensureCourseBucket(state.selectedCourseKey);
+        bucket.exams.push({ id: "ex-" + Date.now(), title, date_iso, time, notes });
+        saveState();
+        toast("تاریخ امتحان ثبت شد.", "success");
+        render();
+        return;
+      }
+      if (e.target.id === "upload-resource-form" && state.selectedCourseKey) {
+        e.preventDefault();
+        const fileInput = document.getElementById("res-file-in");
+        const files = fileInput.files;
+        if (!files || files.length === 0) {
+          toast("لطفاً ابتدا یک فایل (PDF یا عکس) انتخاب کنید.", "error");
+          return;
+        }
+        const customLabel = document.getElementById("res-label-in").value.trim();
+        const category = document.getElementById("res-cat-in").value;
+        const bucket = ensureCourseBucket(state.selectedCourseKey);
+        const nowStr = fmtJalaliShort(getTehranNow().isoDate);
+
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const id = "res-" + Date.now() + "-" + i;
+          await saveFileBlob(id, f);
+          bucket.resources.unshift({
+            id,
+            title: customLabel && files.length === 1 ? customLabel : f.name,
+            fileName: f.name,
+            mime: f.type || "application/octet-stream",
+            size: f.size,
+            category,
+            uploadedAt: nowStr
+          });
+        }
+        saveState();
+        toast(`${toFa(files.length)} منبع درسی با موفقیت آپلود و ذخیره شد.`, "success");
+        render();
+        return;
+      }
+      if (e.target.id === "quick-capture-form") {
+        e.preventDefault();
+        const inp = document.getElementById("quick-capture-input");
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = "";
+        const reply = await processAiCommand(val);
+        toast(reply, "success");
+        render();
+      } else if (e.target.id === "ai-chat-form") {
+        e.preventDefault();
+        if (isAiThinking) return;
+        const inp = document.getElementById("ai-chat-input");
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = "";
+        isAiThinking = true;
+        state.chatMessages.push({ role: "user", content: val });
+        renderChat();
+        try {
+          const reply = await processAiCommand(val);
+          state.chatMessages.push({ role: "assistant", content: reply });
+        } finally {
+          isAiThinking = false;
+        }
+        saveState();
+        render();
+      } else if (e.target.id === "add-cal-form") {
+        e.preventDefault();
+        const type = document.getElementById("cal-type").value;
+        const title = document.getElementById("cal-title").value.trim();
+        const date = document.getElementById("cal-date").value;
+        const start = document.getElementById("cal-start").value;
+        const end = document.getElementById("cal-end").value;
+        if (!title) return;
+        if (type === "recurring") {
+          state.recurring.push({ id: "rec-" + Date.now(), title, weekday: getWeekday(date), start_time: start, end_time: end, category: "study", location: "", color: "#38bdf8", effective_from: todayIso, effective_until: null, is_active: true });
+          toast("برنامه ثابت هفتگی ثبت شد.", "success");
+        } else {
+          const conflicts = detectConflict(date, start, end);
+          if (conflicts.length) {
+            toast(`هشدار تداخل با «${conflicts[0].title}» — اما رویداد ثبت شد.`, "error");
+          }
+          state.events.push({ id: "ev-" + Date.now(), title, event_date: date, start_time: start, end_time: end, location: "", category: "event", color: "#a855f7", is_outdoor: false });
+          toast("رویداد تک‌جلسه‌ای ثبت شد.", "success");
+        }
+        saveState();
+        render();
+      } else if (e.target.id === "add-proj-form") {
+        e.preventDefault();
+        const name = document.getElementById("proj-name-input").value.trim();
+        if (!name) return;
+        state.projects.push({ id: "proj-" + Date.now(), name, status: "active", color: "#e11d48" });
+        saveState();
+        render();
+      } else if (e.target.id === "add-task-form") {
+        e.preventDefault();
+        const title = document.getElementById("task-title-input").value.trim();
+        if (!title) return;
+        state.tasks.unshift({
+          id: "t-" + Date.now(),
+          title,
+          priority: document.getElementById("task-prio-input").value,
+          status: "pending",
+          due_date: null,
+          project_id: document.getElementById("task-proj-input").value || null,
+          estimated_duration_min: 60
+        });
+        saveState();
+        render();
+      } else if (e.target.id === "add-date-form") {
+        e.preventDefault();
+        const title = document.getElementById("date-title-in").value.trim();
+        if (!title) return;
+        state.importantDates.push({
+          id: "imp-" + Date.now(),
+          title,
+          calendar_type: "jalali",
+          day: Number(document.getElementById("date-day-in").value),
+          month: Number(document.getElementById("date-month-in").value),
+          recurrence: "yearly",
+          category: "custom",
+          reminder_days_before: [3, 0]
+        });
+        saveState();
+        render();
+      } else if (e.target.id === "integrations-form") {
+        e.preventDefault();
+        state.integrations.supabaseUrl = document.getElementById("int-sb-url").value.trim();
+        state.integrations.supabaseAnonKey = document.getElementById("int-sb-key").value.trim();
+        state.integrations.syncRowId = (document.getElementById("int-sb-rowid")?.value || "").trim();
+        state.integrations.aiProvider = document.getElementById("int-ai-provider").value;
+        state.integrations.geminiApiKey = document.getElementById("int-gem-key").value.trim();
+        state.integrations.geminiModel = document.getElementById("int-gem-model").value;
+        state.integrations.openaiBaseUrl = document.getElementById("int-oai-url").value.trim();
+        state.integrations.openaiApiKey = document.getElementById("int-oai-key").value.trim();
+        state.integrations.openaiModel = document.getElementById("int-oai-model").value.trim();
+        aiLastStatus = "";
+        aiFullLastError = "";
+        dbFullLastError = "";
+        workingGeminiRoute = null;
+        saveState(true);
+        toast("تنظیمات اتصال ذخیره شد. برای بررسی روی دکمه‌های تست بزنید.", "success");
+        render();
+      }
+    });
+
+    // Telegram Mini App auto-init (when opened inside a Telegram Bot)
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    } catch {}
+
+    // Boot
+    render();
+    pullFromSupabase(true);
+    fetchTehranWeather();
+  </script>
+</body>
+</html>
